@@ -28,3 +28,18 @@ export function accessTokenOk(request, env) {
   const given = request.headers.get("x-access-token") || "";
   return validAccessTokens(env).some(t => safeEqual(given, t));
 }
+
+// 认证失败限流：同一 IP 10 分钟内失败 20 次后返回 429（KV 计数，带 TTL）
+export async function authRateLimited(env, request) {
+  if (!env.VAULT_KV) return false;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const n = Number(await env.VAULT_KV.get("authfail:" + ip)) || 0;
+  return n >= 20;
+}
+export async function recordAuthFailure(env, request) {
+  if (!env.VAULT_KV) return;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const key = "authfail:" + ip;
+  const n = (Number(await env.VAULT_KV.get(key)) || 0) + 1;
+  await env.VAULT_KV.put(key, String(n), { expirationTtl: 600 });
+}

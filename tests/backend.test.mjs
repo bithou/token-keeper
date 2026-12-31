@@ -49,3 +49,14 @@ test("pending: add strips key, delete by ids keeps new arrivals", async () => {
   list = (await (await get()).json()).pending;
   assert.deepEqual(list.map(c => c.name), ["B"]);
 });
+test("auth failure rate limit kicks in at 20", async () => {
+  const env = { VAULT_KV: mockKV(), ACCESS_TOKENS: "tok1" };
+  await env.VAULT_KV.put("vault", JSON.stringify({ salt: "s", authHash: "x", blob: "b", version: 1 }));
+  let last;
+  for (let i = 0; i < 22; i++) {
+    last = await handleVaultApi(new Request("https://x/api/vault",
+      { headers: { "x-vault-auth": "wrong", "cf-connecting-ip": "1.2.3.4" } }),
+      env, new URL("https://x/api/vault"));
+  }
+  assert.equal(last.status, 429);
+});

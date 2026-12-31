@@ -5,7 +5,7 @@
 // （由主密码派生、与加密密钥分离，服务端只存其 SHA-256）。
 // 待加入队列 pending：助手/同伴添加的不带 Key 卡片，解锁时客户端合并。
 
-import { json, safeEqual, sha256Hex, accessTokenOk } from "./_shared.js";
+import { json, safeEqual, sha256Hex, accessTokenOk, authRateLimited, recordAuthFailure } from "./_shared.js";
 
 export async function handleVaultApi(request, env, url) {
   const path = url.pathname;
@@ -15,7 +15,7 @@ export async function handleVaultApi(request, env, url) {
   if (path === "/api/vault/meta" && request.method === "GET") {
     const rec = await env.VAULT_KV.get("vault", "json");
     return json(rec
-      ? { exists: true, salt: rec.salt, version: rec.version, updatedAt: rec.updatedAt }
+      ? { exists: true, salt: rec.salt, version: rec.version, updatedAt: rec.updatedAt, iterations: rec.iterations || 210000 }
       : { exists: false });
   }
 
@@ -23,15 +23,21 @@ export async function handleVaultApi(request, env, url) {
   // 只有「第一次建库」和「助手往待加入队列加卡」需要访问令牌（防陌生人抢先建库）。
   const needsToken = (path === "/api/vault/init") ||
     (path === "/api/pending" && request.method === "POST");
-  if (needsToken && !accessTokenOk(request, env))
+  if (needsToken && !accessTokenOk(request, env)) {
+    if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);
+    await recordAuthFailure(env, request);
     return json({ error: "访问令牌不对" }, 401);
+  }
 
   if (path === "/api/pending") {
     if (request.method === "GET" || request.method === "DELETE") {
       const rec = await env.VAULT_KV.get("vault", "json");
       const auth = request.headers.get("x-vault-auth") || "";
-      if (!rec || !safeEqual(await sha256Hex(auth), rec.authHash))
+      if (!rec || !safeEqual(await sha256Hex(auth), rec.authHash)) {
+        if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);
+        await recordAuthFailure(env, request);
         return json({ error: "主密码不对" }, 401);
+      }
     }
     if (request.method === "GET") {
       const list = (await env.VAULT_KV.get("pending", "json")) || [];
@@ -72,7 +78,7 @@ export async function handleVaultApi(request, env, url) {
     try { payload = await request.json(); } catch { return json({ error: "请求格式不对" }, 400); }
     if (!payload.salt || !payload.authHash || !payload.blob)
       return json({ error: "缺少 salt/authHash/blob" }, 400);
-    const rec = { salt: payload.salt, authHash: payload.authHash, blob: payload.blob,
+    const rec = { salt: payload.salt, authHash: payload.authHash, blob: payload.blob, iterations: payload.iterations || 600000,
                   version: 1, updatedAt: new Date().toISOString() };
     await env.VAULT_KV.put("vault", JSON.stringify(rec));
     return json({ ok: true, version: 1 });
@@ -82,8 +88,11 @@ export async function handleVaultApi(request, env, url) {
     const rec = await env.VAULT_KV.get("vault", "json");
     if (!rec) return json({ error: "共享保险库还不存在" }, 404);
     const auth = request.headers.get("x-vault-auth") || "";
-    if (!safeEqual(await sha256Hex(auth), rec.authHash))
+    if (!safeEqual(await sha256Hex(auth), rec.authHash)) {
+      if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);
+      await recordAuthFailure(env, request);
       return json({ error: "主密码不对" }, 401);
+    }
     if (request.method === "GET")
       return json({ blob: rec.blob, salt: rec.salt, version: rec.version, updatedAt: rec.updatedAt });
     let payload;
@@ -92,6 +101,7 @@ export async function handleVaultApi(request, env, url) {
     if (payload.baseVersion !== rec.version)
       return json({ error: "云端已有更新版本", version: rec.version }, 409);
     const next = { ...rec, blob: payload.blob, version: rec.version + 1,
+                   ...(payload.newAuthHash ? { authHash: payload.newAuthHash, iterations: payload.iterations || rec.iterations } : {}),
                    updatedAt: new Date().toISOString() };
     await env.VAULT_KV.put("vault", JSON.stringify(next));
     return json({ ok: true, version: next.version });

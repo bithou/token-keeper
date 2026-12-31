@@ -8,7 +8,7 @@
 //   4. 可选 ALLOWED_HOSTS 环境变量（逗号分隔的域名后缀），设置后只允许转发到这些域名。
 //   5. 不存储、不记录任何 Key 和请求内容；响应只回状态码和截断后的正文。
 
-import { json, safeEqual, sha256Hex, validAccessTokens } from "./_shared.js";
+import { json, safeEqual, sha256Hex, validAccessTokens, authRateLimited, recordAuthFailure } from "./_shared.js";
 
 const ALLOWED_HEADERS = ["authorization", "x-api-key", "x-goog-api-key", "anthropic-version", "content-type"];
 
@@ -57,6 +57,8 @@ export async function onRequestPost(context) {
     if (rec && auth && safeEqual(await sha256Hex(auth), rec.authHash)) authorized = true;
   }
   if (!authorized) {
+    if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);
+    await recordAuthFailure(env, request);
     return json({ error: "未授权：请先用主密码解锁共享保险库" }, 401);
   }
 
