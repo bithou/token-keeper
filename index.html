@@ -179,9 +179,9 @@
     <div class="logo-badge" style="margin:0 auto 14px;width:64px;height:64px;font-size:26px;border-radius:18px">TK</div>
     <h2>Token Keeper · 额度管家</h2>
     <p id="lockDesc">想要把你的 API Token Key 管理起来，<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>
-    <span style="color:var(--warn,#e8b34b)">⚠️ 此登录密码是站长自用，请勿在此填资料。</span><br>
+    <span style="color:var(--warn,#e8b34b)">⚠️ 此密码是站长自用，请勿在此填资料。</span><br>
     想了解点「看演示」；想自己用，去 GitHub 免费部署一份属于你的；所有数据储存在你自己的服务器，本站仅提供源代码。</p>
-    <input type="password" id="masterPw" placeholder="登录密码" autocomplete="current-password">
+    <input type="password" id="masterPw" placeholder="密码" autocomplete="current-password">
     <input type="password" id="masterPw2" placeholder="再输一次确认（第一次创建时）" autocomplete="new-password" style="display:none;margin-top:0">
     <div class="err" id="lockErr"></div>
     <div class="col">
@@ -691,8 +691,8 @@ const I18N = {
   "Token 总数":"Total tokens","❌ 已失效 / 用完 / 过期":"❌ Dead / used up / expired",
   "把散落在各处的免费 / 付费 API Token 管起来：哪些还能用、哪些已失效、哪些快过期，一眼看清。":"Manage your free / paid API tokens in one place: what still works, what died, what expires soon.",
   "共享保险库：用统一主密码加密后同步到云端，换浏览器输密码就能用；服务器上只有密文。":"Shared vault: encrypted with one master password and synced to the cloud; the server only holds ciphertext.",
-  "登录密码":"Login password","再输一次确认（第一次创建时）":"Confirm again (first time)","解锁":"Unlock",
-  "登录管理后台":"Admin login","创建共享保险库":"Create shared vault","设置主密码并创建保险库":"Set master password & create vault",
+  "密码":"Password","再输一次确认（第一次创建时）":"Confirm again (first time)","解锁":"Unlock",
+  "登录":"Login","创建共享保险库":"Create shared vault","设置主密码并创建保险库":"Set master password & create vault",
   "先看演示数据（不存任何东西）":"View demo data (nothing saved)","导入加密备份":"Import encrypted backup",
   "⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置主密码后添加。":"⚠️ Demo mode: all data and keys are fake and vanish on refresh. Exit demo and set a master password to save real keys.",
   "⟳ 检测":"⟳ Check","⚡ 实测（耗 1 token）":"⚡ Probe (1 token)","🧩 选模型测试":"🧩 Pick model","编辑":"Edit","⧉ 添加副本":"⧉ Duplicate","删除":"Delete",
@@ -1321,7 +1321,7 @@ async function refreshCloudMeta(){
   }catch(e){ cloud.exists = null; }
   const hasVault = !!storeGet(VAULT_KEY);
   if(cloud.exists){
-    $("unlockBtn").textContent = "登录管理后台";
+    $("unlockBtn").textContent = "登录";
     $("masterPw2").style.display = "none";
     $("lockHint").textContent = "";
   } else if(cloud.exists === false){
