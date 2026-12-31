@@ -178,7 +178,7 @@
   <div class="lockbox">
     <div class="logo-badge" style="margin:0 auto 14px;width:64px;height:64px;font-size:26px;border-radius:18px">TK</div>
     <h2>Token Keeper · 额度管家</h2>
-    <p id="lockDesc">想要把 API Token 管理起来，<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>
+    <p id="lockDesc">想要把你的 API Token Key 管理起来，<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>
     <span style="color:var(--warn,#e8b34b)">⚠️ 登录密码是站长自己用的额度管家，请勿在此填资料。</span><br>
     想了解点「看演示」；想自己用，去 GitHub 免费部署一份属于你的；所有数据储存在你自己的服务器，本站仅提供源代码。</p>
     <input type="password" id="masterPw" placeholder="登录密码" autocomplete="current-password">
@@ -1228,7 +1228,7 @@ $("exportBtn").addEventListener("click", () => {
 });
 function startImport(){ $("fileInput").click(); }
 $("importBtn").addEventListener("click", startImport);
-$("importBtnLock").addEventListener("click", startImport);
+
 $("fileInput").addEventListener("change", async e => {
   const file = e.target.files[0];
   e.target.value = "";
