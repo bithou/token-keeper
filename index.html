@@ -218,6 +218,7 @@
       <button id="importCardsBtn" title="导入一份不含 Key 的卡片清单 JSON，合并进当前保险库">导入卡片清单</button>
       <button id="proxyTokenBtn" title="部署到 Cloudflare 后，检测请求经你自己的域名转发，需要填部署时设置的 ACCESS_TOKEN">检测代理令牌</button>
       <button class="primary" id="addBtn">＋ 添加 Token</button>
+      <button id="changePwBtn">修改主密码</button>
       <button id="clearCacheBtn">清除本机缓存</button>
       <button id="lockBtn">锁定</button>
     </div>
@@ -613,7 +614,7 @@ function mergeRemote(remoteTokens, remoteDeleted){
 async function pushCloud(blob){
   try{
     const mig = cloud.pendingAuthHex
-      ? {newAuthHash: await sha256Hex(cloud.pendingAuthHex), iterations: PBKDF2_ITER} : {};
+      ? {newAuthHash: await sha256Hex(cloud.pendingAuthHex), iterations: PBKDF2_ITER, ...(cloud.pendingSalt ? {newSalt: cloud.pendingSalt} : {})} : {};
     let r = await cloudFetch("/api/vault", {method:"PUT",
       body:JSON.stringify({blob, baseVersion:cloud.version, ...mig})});
     if(r.status === 409){
@@ -630,7 +631,7 @@ async function pushCloud(blob){
       }
     }
     if(r.status === 200){ cloud.version = r.data.version;
-      if(cloud.pendingAuthHex){ cloud.authHex = cloud.pendingAuthHex; cloud.pendingAuthHex = ""; } }
+      if(cloud.pendingAuthHex){ cloud.authHex = cloud.pendingAuthHex; cloud.pendingAuthHex = ""; cloud.pendingSalt = ""; } }
     else console.warn("云端同步失败", r.status, r.data);
   }catch(e){ console.warn("云端同步失败（本地已保存）", e); }
 }
@@ -690,7 +691,7 @@ let LANG = storeGet("tokenkeeper.lang") === "en" ? "en" : "zh";
 const I18N = {
   "额度管家":"Quota Keeper","共享保险库 · 主密码加密同步 · 服务器只有密文":"Shared vault · master-password encrypted sync · server holds ciphertext only",
   "浅色模式":"Light","深色模式":"Dark","导出加密备份":"Export backup","导入备份":"Import backup",
-  "导入卡片清单":"Import card list","清除本机缓存":"Clear local cache","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
+  "导入卡片清单":"Import card list","清除本机缓存":"Clear local cache","修改主密码":"Change master password","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
   "搜索名称、标签、备注、Base URL…":"Search name, tags, notes, Base URL…",
   "全部厂商":"All providers","全部状态":"All statuses","✅ 可用":"✅ Available",
   "❌ 有问题（失效/用完/过期）":"❌ Problems","⏰ 7 天内到期":"⏰ Expiring in 7 days","❓ 未检测":"❓ Untested",
@@ -808,6 +809,15 @@ function renderStats(){
   $("stats").innerHTML = [
     [total,"Token 总数"],[ok,"✅ 可用"],[soon,"⏰ 7 天内到期"],[dead,"❌ 已失效 / 用完 / 过期"],
   ].map(([n,l]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+  const soonList = tokens.filter(isSoon);
+  const banner = $("expiryBanner");
+  if(banner){
+    if(soonList.length){
+      banner.style.display = "block";
+      banner.style.cssText = "display:block;background:rgba(232,179,75,.15);border:1px solid var(--warn,#e8b34b);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:14px";
+      banner.textContent = "⏰ 快到期：" + soonList.map(t => `${t.name}（${t.expiry}）`).join("、") + "，记得及时用掉或续期。";
+    } else banner.style.display = "none";
+  }
 }
 function cardHtml(t){
   const st = STATUS[effectiveStatus(t)] || STATUS.unknown;
@@ -952,7 +962,7 @@ let proxyTokenDeclined = false;  // 用户取消填令牌后，本次会话不�
 async function proxiedFetch(url, options){
   if(location.protocol.startsWith("http")){
     for(let attempt = 0; attempt < 2; attempt++){
-      const accessToken = storeGet("tokenkeeper.accessToken") || "";
+      const accessToken = sessionAccessToken || "";
       const res = await fetch("/api/check", {
         method: "POST",
         headers: {"Content-Type":"application/json", "X-Access-Token": accessToken,
@@ -969,7 +979,7 @@ async function proxiedFetch(url, options){
           err.keepStatus = true; err.abortBatch = true; throw err;
         }
         const entered = prompt("检测需要授权：正常情况下用主密码解锁共享保险库即可检测。\n若还没建共享保险库，可填访问令牌：", "");
-        if(entered){ storeSet("tokenkeeper.accessToken", entered.trim()); continue; }
+        if(entered){ sessionAccessToken = entered.trim(); continue; }
         proxyTokenDeclined = true;
         const err = new Error("未填检测代理令牌");
         err.userNote = "未填检测代理令牌，无法检测";
@@ -1226,12 +1236,25 @@ async function pickModel(t){
 $("modelCancel").addEventListener("click", () => $("modelModal").classList.remove("show"));
 $("addBtn").addEventListener("click", () => openForm(null));
 $("proxyTokenBtn").addEventListener("click", () => {
-  const current = storeGet("tokenkeeper.accessToken") || "";
-  const entered = prompt("检测代理访问令牌（部署到 Cloudflare 时设置的 ACCESS_TOKEN）。\n只存在这个浏览器里；留空并确定 = 清除。本地双击使用时不需要填。", current);
+  const current = sessionAccessToken || "";
+  const entered = prompt("检测代理访问令牌（部署到 Cloudflare 时设置的 ACCESS_TOKEN）。\n只在本页内存里、刷新即失效；留空并确定 = 清除。本地双击使用时不需要填。", current);
   if(entered === null) return;
-  if(entered.trim()){ storeSet("tokenkeeper.accessToken", entered.trim()); proxyTokenDeclined = false; }
-  else storeRemove("tokenkeeper.accessToken");
-  alert(entered.trim() ? "已保存，下次检测自动带上。" : "已清除。");
+  if(entered.trim()){ sessionAccessToken = entered.trim(); proxyTokenDeclined = false; }
+  else sessionAccessToken = "";
+  alert(entered.trim() ? "已设置，本页检测自动带上（刷新后失效）。" : "已清除。");
+});
+$("changePwBtn").addEventListener("click", async () => {
+  if(mode !== "vault"){ alert("演示模式不能改密码。"); return; }
+  const np = prompt("输入新主密码（至少 12 位）。改完后同伴也要用新密码登录，请线下通知他：", "") || "";
+  if(np.length < 12){ if(np) alert("新主密码至少 12 位。"); return; }
+  const np2 = prompt("再输一次新主密码确认：", "") || "";
+  if(np2 !== np){ alert("两次输入不一致，未修改。"); return; }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const up = await deriveKeys(np, salt, PBKDF2_ITER);
+  saltB64 = b64enc(salt); cryptoKey = up.key; currentIter = PBKDF2_ITER;
+  if(cloud.enabled){ cloud.salt = saltB64; cloud.pendingAuthHex = up.authHex; cloud.pendingSalt = saltB64; }
+  await saveVault();
+  alert(cloud.enabled ? "主密码已修改并同步到云端。记得把新密码线下告诉同伴，旧密码已失效。" : "本机保险库主密码已修改。");
 });
 $("search").addEventListener("input", render);
 $("providerFilter").addEventListener("change", render);
@@ -1480,6 +1503,7 @@ $("masterPw").addEventListener("keydown", e => { if(e.key === "Enter") $("unlock
 $("masterPw2").addEventListener("keydown", e => { if(e.key === "Enter") $("unlockBtn").click(); });
 $("demoBtn").addEventListener("click", () => { mode = "demo"; tokens = demoTokens(); showApp(); });
 $("lockBtn").addEventListener("click", showLock);
+
 storeRemove("tokenkeeper.accessToken"); // 旧版存的令牌清掉，不再落盘
 $("clearCacheBtn").addEventListener("click", async () => {
   if(!(await confirmDialog("清除这个浏览器里保存的保险库缓存、令牌和偏好？云端数据不受影响，重新输主密码即可同步回来。本地未同步的改动会丢。", "清除"))) return;

@@ -43,3 +43,9 @@ export async function recordAuthFailure(env, request) {
   const n = (Number(await env.VAULT_KV.get(key)) || 0) + 1;
   await env.VAULT_KV.put(key, String(n), { expirationTtl: 600 });
 }
+
+export async function clearAuthFailures(env, request) {
+  if (!env.VAULT_KV) return;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  await env.VAULT_KV.delete("authfail:" + ip);
+}
