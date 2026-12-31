@@ -208,7 +208,8 @@
   <footer>
     检测说明：「检测」只查模型列表，不花额度，但只能证明 Key 有效、不能证明还有额度；<br>
     「实测」会发一个 1 token 的最小请求，消耗极小额度，结果最准。部署到 Cloudflare 后检测经你自己的域名转发，不受浏览器跨域（CORS）拦截；本地双击打开时直连可能被拦，状态会标「无法判断」，不代表 Key 失效。<br>
-    余额：多数服务商不提供查余额接口，剩余量请手动更新；标「未知」就是真未知，不装作知道。
+    余额：多数服务商不提供查余额接口，剩余量请手动更新；标「未知」就是真未知，不装作知道。<br>
+    开源地址：<a href="https://github.com/bithou/token-keeper" target="_blank" rel="noopener" style="color:var(--accent)">github.com/bithou/token-keeper</a>（MIT，可自行部署）
   </footer>
 </div>
 
@@ -1069,8 +1070,12 @@ $("fileInput").addEventListener("change", async e => {
     if(storeGet(VAULT_KEY) && !(await confirmDialog("导入会覆盖当前浏览器里的保险库，确定？", "覆盖导入"))) return;
     storeSet(VAULT_KEY, text);
     await unlockVault(pw);
+    const wasCloud = cloud.enabled;
+    cloud.enabled = false; cloud.authHex = "";
     showApp();
-    alert("备份已导入并解锁。");
+    alert("备份已导入并解锁。" + (wasCloud
+      ? "\n注意：已断开云端同步（备份与共享保险库不是同一份），本次修改只存在本机，不会同步给同伴。重新锁定后用统一主密码解锁即可恢复同步。"
+      : ""));
   }catch(err){ alert("导入失败：这不是有效的 Token Keeper 加密备份文件。"); }
 });
 
@@ -1204,7 +1209,10 @@ $("unlockBtn").addEventListener("click", async () => {
         try{
           const old = await decryptBlob(pw, JSON.parse(localBlob));
           tokens = old.tokens; deletedIds = old.deleted;
-        }catch(e){ /* 旧密码不同则从空库开始，可再导入卡片清单 */ }
+        }catch(e){
+          if(!(await confirmDialog("本机旧保险库的密码与统一主密码不同，旧卡片带不进共享库，创建后本机旧数据会被覆盖。建议先取消、导出加密备份再创建。仍要从空库创建吗？", "仍要创建")))
+            return;
+        }
       }
       mode = "vault";
       const blob = await encryptPayload();
