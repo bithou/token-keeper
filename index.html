@@ -160,6 +160,8 @@
 
   .sheet .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
   .hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
+  #infoModal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:flex-start;justify-content:center;padding:26px 16px;z-index:80;overflow:auto}
+  #infoModal.show{display:flex}
   #modelModal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:flex-start;
     justify-content:center;padding:26px 16px;z-index:70;overflow:auto}
   #modelModal.show{display:flex}
@@ -176,13 +178,18 @@
   <div class="lockbox">
     <div class="logo">🗝️</div>
     <h2>Token Keeper · 额度管家</h2>
-    <p id="lockDesc">把散落在各处的免费 / 付费 API Token 管起来：<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>共享保险库：用统一主密码加密后同步到云端，换浏览器输密码就能用；服务器上只有密文。</p>
+    <p id="lockDesc"><b>给领了很多免费额度的人用</b>：把散落各处的 API Token 管起来，<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>
+    <span style="color:var(--warn,#e8b34b)">⚠️ 这是站长自己的保险库，陌生人请勿在此填真钥匙。</span><br>
+    想了解先点「看演示」；想自己用，去 GitHub 免费部署一份属于你的。</p>
     <input type="password" id="masterPw" placeholder="主密码" autocomplete="current-password">
     <input type="password" id="masterPw2" placeholder="再输一次确认（第一次创建时）" autocomplete="new-password" style="display:none;margin-top:0">
     <div class="err" id="lockErr"></div>
     <div class="col">
       <button class="primary" id="unlockBtn">解锁</button>
-      <button id="demoBtn">先看演示数据（不存任何东西）</button>
+      <button id="demoBtn">👀 先看演示（不用注册、不填真钥匙）</button>
+      <a href="https://github.com/bithou/token-keeper" target="_blank" rel="noopener" style="text-decoration:none">
+        <button type="button" style="width:100%">🚀 自己部署一份（GitHub 免费开源）</button></a>
+      <button id="infoBtnLock">🔐 安全说明 · 五分钟上手</button>
       <button id="langBtnLock">English</button>
       <button id="importBtnLock">导入加密备份</button>
     </div>
@@ -261,6 +268,34 @@
   </footer>
 </div>
 
+
+<div id="infoModal">
+  <div class="sheet" style="max-width:640px">
+    <h3>🔐 安全说明（大白话版）</h3>
+    <div class="hint" style="font-size:13.5px;line-height:1.9;color:var(--text)">
+      <p><b>钥匙到底存哪？</b><br>
+      你的 API Key 先在<b>你自己的浏览器里</b>用主密码加密（AES-256），加密后的密文才同步到云端数据库。
+      服务器上只有密文，没有主密码谁都解不开——包括站长和云服务商。换浏览器时输主密码，密文下载回本地解密。</p>
+      <p><b>检测时钥匙经过哪？</b><br>
+      点「检测/实测」时，Key 从你的浏览器经<b>你自己部署的域名</b>转发给服务商（如 DeepSeek、AMD），
+      代理不存储、不记录 Key。本地打开时则由浏览器直连服务商。</p>
+      <p><b>主密码忘了怎么办？</b><br>
+      找不回来——这是加密的代价。所以请：① 主密码设长一点并记牢；② 定期点「导出加密备份」存一份；
+      ③ 不要把主密码和 Key 发给任何人。</p>
+      <p><b>为什么不要在别人的站填真钥匙？</b><br>
+      因为你无法验证对方的服务器有没有偷偷记录。正确用法是自己部署一份，域名和数据库都是你的。</p>
+    </div>
+    <h3 style="margin-top:22px">⏱️ 五分钟上手</h3>
+    <div class="hint" style="font-size:13.5px;line-height:1.9;color:var(--text)">
+      <p>1️⃣ <b>先看演示</b>：点首页「先看演示」，假数据随便点，搞懂状态和检测怎么回事。<br>
+      2️⃣ <b>自己部署</b>：去 GitHub 仓库按 README 部署到 Cloudflare（免费），绑自己的域名，设一个访问令牌。<br>
+      3️⃣ <b>建保险库</b>：打开你的站点，设统一主密码创建共享保险库（第一次填一次访问令牌防抢先）。<br>
+      4️⃣ <b>加卡片</b>：把领过的免费额度一个个加进来，填到期日和剩余额度；同类账号用「添加副本」。<br>
+      5️⃣ <b>定期测活</b>：点「全部测活」，失效/用完/快到期的会标红；导出加密备份存好。</p>
+    </div>
+    <div class="foot"><button class="primary" id="infoClose">知道了</button></div>
+  </div>
+</div>
 <div id="confirmModal">
   <div class="sheet">
     <h3>请确认</h3>
@@ -1394,6 +1429,9 @@ applyTheme(storeGet("tokenkeeper.theme") === "light");
 fillTemplates();
 $("langBtn").addEventListener("click", () => setLang(LANG === "en" ? "zh" : "en"));
 $("langBtnLock").addEventListener("click", () => setLang(LANG === "en" ? "zh" : "en"));
+$("infoBtnLock").addEventListener("click", () => $("infoModal").classList.add("show"));
+$("infoClose").addEventListener("click", () => $("infoModal").classList.remove("show"));
+$("infoModal").addEventListener("click", e => { if(e.target.id === "infoModal") e.target.classList.remove("show"); });
 showLock();
 applyI18n();
 const _q = new URLSearchParams(location.search);
