@@ -33,20 +33,60 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="50%"><br>🃏<br><b>一卡一 Token</b><br><sub>服务商、接口、Key（遮蔽显示）、模型、免费/付费、额度、重置周期、到期日、标签、备注</sub><br><br></td>
-    <td align="center" width="50%"><br>🚦<br><b>状态分得清</b><br><sub>✅ 可用 · ❌ 额度用完 · ❌ Key 失效 · ❌ 已过期 · ⏳ 限流 · ⚠️ 模型下线 · ❓ 未检测<br>429 看错误内容区分限流与没额度，不误判</sub><br><br></td>
+    <td align="center" width="50%" valign="top">
+      <h2>🃏</h2>
+      <h4>一卡一 Token</h4>
+      <sub>服务商 · 接口 · Key 遮蔽显示<br>模型 · 免费/付费 · 额度 · 到期日</sub>
+      <br><br>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <h2>🚦</h2>
+      <h4>状态分得清</h4>
+      <sub>可用 / 用完 / 失效 / 过期 / 限流<br>429 看原文区分，不误判</sub>
+      <br><br>
+    </td>
   </tr>
   <tr>
-    <td align="center" width="50%"><br>🔍<br><b>两档检测</b><br><sub>「检测」查模型列表不花额度；「实测」真实调用 1 token 结果最准<br>OpenRouter 可查真实余额，其余标「未知」不装懂</sub><br><br></td>
-    <td align="center" width="50%"><br>🧩<br><b>选模型测试</b><br><sub>拉取 Key 的全部可用模型，点一个设为测试模型并立即实测</sub><br><br></td>
+    <td align="center" width="50%" valign="top">
+      <h2>🔍</h2>
+      <h4>两档检测</h4>
+      <sub>查模型列表不花额度<br>实测 1 token 结果最准</sub>
+      <br><br>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <h2>🧩</h2>
+      <h4>选模型测试</h4>
+      <sub>拉取全部可用模型<br>点选即设为测试模型并实测</sub>
+      <br><br>
+    </td>
   </tr>
   <tr>
-    <td align="center" width="50%"><br>👥<br><b>共享保险库</b><br><sub>统一主密码加密同步到 Cloudflare KV，换任何浏览器输密码即同步<br>多人共用同一主密码共同管理，日常只需主密码</sub><br><br></td>
-    <td align="center" width="50%"><br>⚡<br><b>批量测活</b><br><sub>全部测活 / 只重测异常未测；添加副本一键复制卡片，添加同类账号快得多</sub><br><br></td>
+    <td align="center" width="50%" valign="top">
+      <h2>👥</h2>
+      <h4>共享保险库</h4>
+      <sub>统一主密码加密同步<br>换浏览器输密码即用</sub>
+      <br><br>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <h2>⚡</h2>
+      <h4>批量测活</h4>
+      <sub>全部测活 / 只重测异常<br>添加副本一键复制</sub>
+      <br><br>
+    </td>
   </tr>
   <tr>
-    <td align="center" width="50%"><br>🗂️<br><b>排序筛选</b><br><sub>可用优先、添加先后、字母、到期日、问题优先、最近更新、额度少优先<br>搜索覆盖名称 / 标签 / 备注 / 接口</sub><br><br></td>
-    <td align="center" width="50%"><br>🎨<br><b>细节</b><br><sub>浅色/深色模式、中英切换、到期高亮、演示数据<br>导入卡片清单（强制丢弃 Key）、加密备份导入导出</sub><br><br></td>
+    <td align="center" width="50%" valign="top">
+      <h2>🗂️</h2>
+      <h4>排序筛选</h4>
+      <sub>七种排序任选<br>搜索名称 / 标签 / 备注 / 接口</sub>
+      <br><br>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <h2>🎨</h2>
+      <h4>细节拉满</h4>
+      <sub>浅色/深色 · 中英切换<br>到期高亮 · 加密备份</sub>
+      <br><br>
+    </td>
   </tr>
 </table>
 
