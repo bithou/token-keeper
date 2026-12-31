@@ -228,8 +228,6 @@
 
   <div class="banner" id="demoBanner">⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置主密码后添加。</div>
 
-  <div class="banner" id="expiryBanner"></div>
-
   <section class="stats" id="stats"></section>
 
   <div class="toolbar">
@@ -1288,20 +1286,21 @@ $("changePwBtn").addEventListener("click", async () => {
   if(np2 !== np){ alert("两次输入不一致，未修改。"); return; }
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const up = await deriveKeys(np, salt, PBKDF2_ITER);
-  saltB64 = b64enc(salt); cryptoKey = up.key; vaultKeyRaw = up.rawKey; currentIter = PBKDF2_ITER;
-  if(cloud.enabled){
+  if(cloud.enabled && (cloud.members || []).length && vaultKeyRaw){
+    // 成员制下不换保险库密钥：只更新共用密码认证 + 站长成员的包装，
+    // 其他成员的独立密码不受影响、不用重新通知。
+    saltB64 = b64enc(salt); currentIter = PBKDF2_ITER;
     cloud.salt = saltB64; cloud.pendingAuthHex = up.authHex; cloud.pendingSalt = saltB64;
-    // 成员包装的是保险库密钥本身：主密码一换，旧包装解出的旧密钥就解不开新密文了，
-    // 必须把每个成员重新包装到新密钥上（用新主密码），并随这次保存一起同步到云端，
-    // 否则成员登录后解密失败。保留成员名和角色；成员登录改用新主密码（与下方提示同伴用新密码登录一致）。
-    // 云端成员列表不含 authHash，wrapVaultKey 会算出新的，PUT 时服务端用新值即可（与添加成员时一致）。
-    const rewrapped = [];
-    for(const m of (cloud.members || [])){
-      const w = await wrapVaultKey(np, vaultKeyRaw);
-      rewrapped.push({name:m.name, role:m.role || "member", ...w});
-    }
-    if(rewrapped.length){ cloud.membersFull = rewrapped; cloud.members = rewrapped; cloud.membersDirty = true; }
+    const w = await wrapVaultKey(np, vaultKeyRaw);
+    cloud.membersFull = cloud.members.map(m =>
+      m.role === "owner" ? {name:m.name, role:"owner", ...w} : m);
+    cloud.members = cloud.membersFull; cloud.membersDirty = true;
+    await saveVault();
+    alert("主密码已修改并同步到云端。成员的独立密码不受影响，无需通知他们；共用密码登录请用新密码。");
+    return;
   }
+  saltB64 = b64enc(salt); cryptoKey = up.key; vaultKeyRaw = up.rawKey; currentIter = PBKDF2_ITER;
+  if(cloud.enabled){ cloud.salt = saltB64; cloud.pendingAuthHex = up.authHex; cloud.pendingSalt = saltB64; }
   await saveVault();
   alert(cloud.enabled ? "主密码已修改并同步到云端。记得把新密码线下告诉同伴，旧密码已失效。" : "本机保险库主密码已修改。");
 });
