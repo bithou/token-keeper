@@ -142,6 +142,7 @@
     <div class="col">
       <button class="primary" id="unlockBtn">解锁</button>
       <button id="demoBtn">先看演示数据（不存任何东西）</button>
+      <button id="langBtnLock">English</button>
       <button id="importBtnLock">导入加密备份</button>
     </div>
     <p class="hint" id="lockHint"></p>
@@ -161,6 +162,7 @@
     <div class="actions">
       <a href="https://github.com/bithou/token-keeper" target="_blank" rel="noopener"
          style="text-decoration:none"><button type="button" title="开源仓库（MIT），可自行部署">⭐ GitHub</button></a>
+      <button id="langBtn" title="Switch language / 切换语言">EN</button>
       <button id="themeBtn">浅色模式</button>
       <button id="exportBtn">导出加密备份</button>
       <button id="importBtn">导入备份</button>
@@ -591,6 +593,84 @@ async function createVault(password){
 }
 
 /* ============ 渲染 ============ */
+
+/* ============ 中英切换 ============ */
+let LANG = storeGet("tokenkeeper.lang") === "en" ? "en" : "zh";
+const I18N = {
+  "额度管家":"Quota Keeper","共享保险库 · 主密码加密同步 · 服务器只有密文":"Shared vault · master-password encrypted sync · server holds ciphertext only",
+  "浅色模式":"Light","深色模式":"Dark","导出加密备份":"Export backup","导入备份":"Import backup",
+  "导入卡片清单":"Import card list","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
+  "搜索名称、标签、备注、Base URL…":"Search name, tags, notes, Base URL…",
+  "全部厂商":"All providers","全部状态":"All statuses","✅ 可用":"✅ Available",
+  "❌ 有问题（失效/用完/过期）":"❌ Problems","⏰ 7 天内到期":"⏰ Expiring in 7 days","❓ 未检测":"❓ Untested",
+  "免费":"Free","付费":"Paid","对话实测 (1 token)":"Live probe (1 token)","重测异常/未测":"Retest problems","全部测活":"Check all",
+  "✅ 可用优先":"✅ Available first","🕐 添加先后（新→旧）":"🕐 Added (new→old)","🕐 添加先后（旧→新）":"🕐 Added (old→new)",
+  "🔤 按字母 / 拼音顺序":"🔤 Alphabetical","⏰ 按到期日（近→远）":"⏰ Expiry (soon→late)","❌ 有问题优先":"❌ Problems first",
+  "🔄 最近更新优先":"🔄 Recently updated","📉 剩余额度少优先":"📉 Lowest quota first",
+  "Token 总数":"Total tokens","❌ 已失效 / 用完 / 过期":"❌ Dead / used up / expired",
+  "把散落在各处的免费 / 付费 API Token 管起来：哪些还能用、哪些已失效、哪些快过期，一眼看清。":"Manage your free / paid API tokens in one place: what still works, what died, what expires soon.",
+  "共享保险库：用统一主密码加密后同步到云端，换浏览器输密码就能用；服务器上只有密文。":"Shared vault: encrypted with one master password and synced to the cloud; the server only holds ciphertext.",
+  "主密码":"Master password","再输一次确认（第一次创建时）":"Confirm again (first time)","解锁":"Unlock",
+  "解锁共享保险库":"Unlock shared vault","创建共享保险库":"Create shared vault","设置主密码并创建保险库":"Set master password & create vault",
+  "先看演示数据（不存任何东西）":"View demo data (nothing saved)","导入加密备份":"Import encrypted backup",
+  "⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置主密码后添加。":"⚠️ Demo mode: all data and keys are fake and vanish on refresh. Exit demo and set a master password to save real keys.",
+  "⟳ 检测":"⟳ Check","⚡ 实测（耗 1 token）":"⚡ Probe (1 token)","🧩 选模型测试":"🧩 Pick model","编辑":"Edit","⧉ 添加副本":"⧉ Duplicate","删除":"Delete",
+  "显示":"Show","隐藏":"Hide","复制":"Copy","已复制":"Copied","（未填 Key）":"(no key)",
+  "✅ 可用":"✅ Available","❌ 额度用完":"❌ Quota used up","❌ Key 失效":"❌ Key invalid","❌ 已过期":"❌ Expired",
+  "⏳ 限流中":"⏳ Rate limited","⚠️ 模型下线":"⚠️ Model gone","❓ 无法判断":"❓ Unknown","❓ 未检测":"❓ Untested","🔑 未填 Key":"🔑 No key",
+  "⟳ 检测中…":"⟳ Checking…","不重置":"No reset","每天重置":"Daily reset","每月重置":"Monthly reset",
+  "无到期日":"No expiry","添加 Token":"Add Token","编辑 Token":"Edit Token","名称":"Name","名称 *":"Name *","如：AMD 免费额度":"e.g. AMD free quota","如：deepseek-chat":"e.g. deepseek-chat","未知留空":"Leave blank if unknown","如：credits / pts / 元 / 万 tokens":"e.g. credits / pts / USD","如：主力, 备用, 快到期":"e.g. main, backup","如：活动期到 X 日、不能商用、绑卡情况…":"e.g. promo ends X, no commercial use…","Bearer（OpenAI 兼容）":"Bearer (OpenAI compatible)","手动管理（不自动检测）":"Manual (no auto check)","每天":"Daily","每月":"Monthly","不重置":"No reset","服务商模板":"Provider template",
+  "API Key（只加密存在本地）":"API Key (encrypted locally only)","测试模型":"Test model","认证方式":"Auth",
+  "类型":"Type","重置周期":"Reset cycle","总额度":"Total quota","剩余额度":"Remaining quota","额度单位":"Unit",
+  "到期日":"Expiry date","当前状态":"Status","来源 / 领取链接":"Source / claim link","标签（逗号分隔）":"Tags (comma separated)",
+  "备注":"Notes","取消":"Cancel","保存":"Save","请确认":"Please confirm","确定":"OK",
+  "选择模型测试":"Pick a model to test","搜索模型名…":"Search models…",
+  "还没有 Token。点右上角「＋ 添加 Token」，把你领过的免费额度一个个加进来。":"No tokens yet. Click “＋ Add Token” to add your free quotas one by one.",
+  "没有符合筛选条件的 Token。":"No tokens match the current filters.",
+  "自定义（OpenAI 兼容）":"Custom (OpenAI compatible)","其他（手动管理）":"Other (manual)","Adaption Labs（手动管理）":"Adaption Labs (manual)",
+  "通义千问 DashScope":"Qwen DashScope","智谱 GLM":"Zhipu GLM","硅基流动 SiliconFlow":"SiliconFlow",
+  "OpenRouter（可查余额）":"OpenRouter (balance check)","AMD Token Factory（中国站）":"AMD Token Factory (China)",
+};
+function translateText(text){
+  if(LANG !== "en" || !text) return text;
+  const trimmed = text.trim();
+  if(I18N[trimmed]) return text.replace(trimmed, I18N[trimmed]);
+  let out = text;
+  for(const [zh,en] of Object.entries(I18N).sort((a,b)=>b[0].length-a[0].length))
+    if(out.includes(zh)) out = out.split(zh).join(en);
+  return out;
+}
+function applyI18n(){
+  document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+  const skip = el => el.closest && el.closest(".note,.meta,h3,code,.tags,.provider,#confirmMsg");
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const n of nodes){
+    if(skip(n.parentElement)) continue;
+    if(n._zh === undefined) n._zh = n.textContent;
+    n.textContent = LANG === "en" ? translateText(n._zh) : n._zh;
+  }
+  document.querySelectorAll("[placeholder],[title]").forEach(el => {
+    for(const attr of ["placeholder","title"]){
+      const v = el.getAttribute(attr); if(!v) continue;
+      const key = "_zh_" + attr;
+      if(el[key] === undefined) el[key] = v;
+      el.setAttribute(attr, LANG === "en" ? translateText(el[key]) : el[key]);
+    }
+  });
+  const lb = $("langBtn"); if(lb) lb.textContent = LANG === "en" ? "中文" : "EN";
+  const ll = $("langBtnLock"); if(ll) ll.textContent = LANG === "en" ? "中文" : "English";
+}
+function setLang(lang){
+  LANG = lang; storeSet("tokenkeeper.lang", lang);
+  render(); showLockRefresh(); applyI18n();
+}
+function showLockRefresh(){ if(mode === "locked") refreshCloudMeta().then(applyI18n); }
+const _alert = window.alert.bind(window), _prompt = window.prompt.bind(window);
+window.alert = msg => _alert(translateText(String(msg)));
+window.prompt = (msg, dflt) => _prompt(translateText(String(msg)), dflt);
+
 function renderStats(){
   const total = tokens.length;
   const ok = tokens.filter(t => effectiveStatus(t) === "ok").length;
@@ -716,6 +796,7 @@ function render(){
   } else empty.style.display = "none";
   $("demoBanner").classList.toggle("show", mode === "demo");
   $("lockBtn").textContent = mode === "demo" ? "退出演示" : "锁定";
+  applyI18n();
 }
 
 /* ============ 检测 ============ */
@@ -1172,7 +1253,7 @@ function showLock(){
     + (storageOK ? "" : " ⚠️ 当前环境不允许本地存储，数据刷新即丢，请下载到自己电脑打开或部署到 Cloudflare 后使用。");
   $("masterPw").value = ""; $("masterPw2").value = ""; $("lockErr").textContent = "";
   $("masterPw").focus();
-  refreshCloudMeta();
+  refreshCloudMeta().then(applyI18n);
 }
 $("unlockBtn").addEventListener("click", async () => {
   const pw = $("masterPw").value;
@@ -1268,7 +1349,10 @@ $("themeBtn").addEventListener("click", () =>
 applyTheme(storeGet("tokenkeeper.theme") === "light");
 
 fillTemplates();
+$("langBtn").addEventListener("click", () => setLang(LANG === "en" ? "zh" : "en"));
+$("langBtnLock").addEventListener("click", () => setLang(LANG === "en" ? "zh" : "en"));
 showLock();
+applyI18n();
 </script>
 </body>
 </html>
