@@ -1,0 +1,3 @@
+# 本地用 wrangler 调试时复制为 .dev.vars 并改成你自己的长随机串。
+# 线上部署时不要用这个文件，改在 Cloudflare 控制台把 ACCESS_TOKEN 设为加密密钥（Secret）。
+ACCESS_TOKEN=replace-with-a-long-random-token

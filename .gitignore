@@ -1,0 +1,9 @@
+# 加密备份与任何含 Key 的文件，绝不进仓库
+token-keeper-backup*.json
+*.vault.json
+.env
+.env.*
+.dev.vars
+.wrangler/
+node_modules/
+.DS_Store

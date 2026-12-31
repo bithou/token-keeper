@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token Keeper · 额度管家</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#131a30; --panel2:#18213c; --line:#263157;
+    --text:#e8ecf8; --muted:#93a0c4; --accent:#5b8cff; --accent2:#8b5bff;
+    --ok:#2fbf71; --warn:#f5a623; --bad:#f0524f; --gray:#8a94b8; --cyan:#2bb3c0;
+    --radius:16px; --input-bg:#0e1530; --note-bg:rgba(255,255,255,.03);
+  }
+  body.light{
+    --bg:#f2f5fb; --panel:#ffffff; --panel2:#f7f9fd; --line:#d8e0f0;
+    --text:#16203a; --muted:#5d6b8c; --input-bg:#eef2fa; --note-bg:rgba(20,40,90,.04);
+    background:radial-gradient(1000px 500px at 80% -10%,#dbe6ff 0%,transparent 60%),
+               radial-gradient(800px 400px at 0% 110%,#e6ddff 0%,transparent 55%),var(--bg);
+  }
+  body.light .banner{background:#fff4d6;border-color:#e3c878;color:#7a5b00}
+  .logo-badge{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;
+    border-radius:13px;background:linear-gradient(135deg,#1e9bff,#2563eb);color:#fff;
+    font-weight:800;font-size:17px;letter-spacing:.5px;flex:none}
+  .title-block{display:flex;gap:14px;align-items:center}
+  .title-block .tagline{color:var(--muted);font-size:13px;margin-top:3px}
+  .toolbar{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px}
+  .probe-toggle{display:inline-flex;align-items:center;gap:7px;margin:0;border:1px solid var(--line);
+    background:var(--panel2);border-radius:10px;padding:8px 13px;font-size:14px;cursor:pointer;color:var(--text)}
+  .probe-toggle input{width:auto;margin:0}
+  .count-line{color:var(--muted);font-size:13px;margin:0 2px 12px;text-align:right}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
+    background:radial-gradient(1000px 500px at 80% -10%,#1d2a5e 0%,transparent 60%),
+               radial-gradient(800px 400px at 0% 110%,#2a1a5e 0%,transparent 55%),var(--bg);
+    color:var(--text);min-height:100vh}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:10px;padding:8px 14px;transition:.15s}
+  button:hover{border-color:var(--accent);transform:translateY(-1px)}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;font-weight:600}
+  button.danger:hover{border-color:var(--bad);color:var(--bad)}
+  button.small{padding:5px 10px;font-size:13px;border-radius:8px}
+  input,select,textarea{font:inherit;background:var(--input-bg);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:9px 12px;width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  h1{font-size:26px;margin:0}
+  h1 .sub{font-size:14px;color:var(--muted);font-weight:400;margin-left:10px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .banner{margin-top:16px;padding:12px 16px;border-radius:12px;background:#2a2110;border:1px solid #6b5316;
+    color:#ffd98a;font-size:14px;display:none}
+  .banner.show{display:block}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:22px 0}
+  .stat{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px}
+  .stat .num{font-size:30px;font-weight:700}
+  .stat .lbl{color:var(--muted);font-size:13px;margin-top:2px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .toolbar input[type=search]{flex:1;min-width:200px;width:auto}
+  .toolbar select{width:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:10px}
+  .card.dead{opacity:.72}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .card h3{margin:0;font-size:17px}
+  .provider{color:var(--muted);font-size:13px;margin-top:2px}
+  .pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .pill.ok{background:rgba(47,191,113,.15);color:var(--ok)}
+  .pill.quota,.pill.invalid,.pill.expired{background:rgba(240,82,79,.15);color:var(--bad)}
+  .pill.ratelimited{background:rgba(245,166,35,.15);color:var(--warn)}
+  .pill.unknown,.pill.error{background:rgba(138,148,184,.18);color:var(--gray)}
+  .pill.model_gone{background:rgba(43,179,192,.15);color:var(--cyan)}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+  .tag.free{color:var(--ok);border-color:rgba(47,191,113,.4)}
+  .tag.paid{color:var(--warn);border-color:rgba(245,166,35,.4)}
+  .tag.soon{color:var(--warn);border-color:rgba(245,166,35,.5);font-weight:600}
+  .tag.over{color:var(--bad);border-color:rgba(240,82,79,.5);font-weight:600}
+  .keyrow{display:flex;gap:6px;align-items:center;background:var(--input-bg);border:1px solid var(--line);
+    border-radius:10px;padding:7px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .keyrow code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .keyrow button{padding:2px 8px;font-size:12px}
+  .meta{font-size:13px;color:var(--muted);line-height:1.75}
+  .meta b{color:var(--text);font-weight:600}
+  .bar{height:8px;background:var(--input-bg);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));border-radius:99px}
+  .bar.low i{background:linear-gradient(90deg,var(--warn),var(--bad))}
+  .note{font-size:13px;color:var(--muted);background:var(--note-bg);border-radius:10px;padding:9px 12px;line-height:1.6}
+  .card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+  .empty{text-align:center;color:var(--muted);padding:70px 20px;border:1px dashed var(--line);border-radius:var(--radius)}
+  /* lock screen */
+  #lockScreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(900px 500px at 70% -10%,#1d2a5e 0%,transparent 60%),var(--bg);z-index:50}
+  .lockbox{width:100%;max-width:420px;background:linear-gradient(165deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:20px;padding:34px 30px;text-align:center}
+  .lockbox .logo{font-size:44px}
+  .lockbox h2{margin:10px 0 6px}
+  .lockbox p{color:var(--muted);font-size:14px;line-height:1.7}
+  .lockbox input{margin:14px 0 10px;text-align:center}
+  .lockbox .col{display:flex;flex-direction:column;gap:9px;margin-top:8px}
+  .lockbox .err{color:var(--bad);font-size:13px;min-height:18px}
+  /* modal */
+  #modal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:flex-start;
+    justify-content:center;padding:26px 16px;z-index:60;overflow:auto}
+  #modal.show{display:flex}
+  #confirmModal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:center;
+    justify-content:center;padding:16px;z-index:80}
+  #confirmModal.show{display:flex}
+  #confirmModal .sheet{max-width:420px}
+  #confirmMsg{color:var(--muted);font-size:14px;line-height:1.7;white-space:pre-wrap}
+  .sheet{width:100%;max-width:680px;background:var(--panel);border:1px solid var(--line);
+    border-radius:18px;padding:24px}
+  .sheet h3{margin:0 0 16px;font-size:18px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .form-grid .full{grid-column:1/-1}
+  @media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+  .sheet .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
+  #modelModal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:flex-start;
+    justify-content:center;padding:26px 16px;z-index:70;overflow:auto}
+  #modelModal.show{display:flex}
+  #modelList{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin-top:12px}
+  #modelList button{text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:13px;
+    padding:9px 12px;word-break:break-all}
+  #modelList button.current{border-color:var(--accent);color:var(--accent)}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:44px;line-height:1.8}
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div class="lockbox">
+    <div class="logo">🗝️</div>
+    <h2>Token Keeper · 额度管家</h2>
+    <p id="lockDesc">把散落在各处的免费 / 付费 API Token 管起来：<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>共享保险库：用统一主密码加密后同步到云端，换浏览器输密码就能用；服务器上只有密文。</p>
+    <input type="password" id="masterPw" placeholder="主密码" autocomplete="current-password">
+    <input type="password" id="masterPw2" placeholder="再输一次确认（第一次创建时）" autocomplete="new-password" style="display:none;margin-top:0">
+    <div class="err" id="lockErr"></div>
+    <div class="col">
+      <button class="primary" id="unlockBtn">解锁</button>
+      <button id="demoBtn">先看演示数据（不存任何东西）</button>
+      <button id="importBtnLock">导入加密备份</button>
+    </div>
+    <p class="hint" id="lockHint"></p>
+  </div>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+  <header class="top">
+    <div class="title-block">
+      <span class="logo-badge">TK</span>
+      <div>
+        <h1>Token Keeper<span class="sub">额度管家</span></h1>
+        <div class="tagline">共享保险库 · 主密码加密同步 · 服务器只有密文</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="themeBtn">浅色模式</button>
+      <button id="exportBtn">导出加密备份</button>
+      <button id="importBtn">导入备份</button>
+      <button id="importCardsBtn" title="导入一份不含 Key 的卡片清单 JSON，合并进当前保险库">导入卡片清单</button>
+      <button id="proxyTokenBtn" title="部署到 Cloudflare 后，检测请求经你自己的域名转发，需要填部署时设置的 ACCESS_TOKEN">检测代理令牌</button>
+      <button class="primary" id="addBtn">＋ 添加 Token</button>
+      <button id="lockBtn">锁定</button>
+    </div>
+  </header>
+
+  <div class="banner" id="demoBanner">⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置主密码后添加。</div>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="搜索名称、标签、备注、Base URL…">
+    <select id="providerFilter"><option value="all">全部厂商</option></select>
+    <select id="filter">
+      <option value="all">全部状态</option>
+      <option value="ok">✅ 可用</option>
+      <option value="problem">❌ 有问题（失效/用完/过期）</option>
+      <option value="soon">⏰ 7 天内到期</option>
+      <option value="unknown">❓ 未检测</option>
+      <option value="free">免费</option>
+      <option value="paid">付费</option>
+    </select>
+    <select id="sort" title="排序方式（会记住你的选择）">
+      <option value="ok-first">✅ 可用优先</option>
+      <option value="added-desc">🕐 添加先后（新→旧）</option>
+      <option value="added-asc">🕐 添加先后（旧→新）</option>
+      <option value="name">🔤 按字母 / 拼音顺序</option>
+      <option value="expiry">⏰ 按到期日（近→远）</option>
+      <option value="problem-first">❌ 有问题优先</option>
+      <option value="updated-desc">🔄 最近更新优先</option>
+      <option value="quota-low">📉 剩余额度少优先</option>
+    </select>
+    <label class="probe-toggle" title="勾选后批量测活会真实调用模型（每次 1 token），结果最准但消耗极小额度">
+      <input type="checkbox" id="probeMode"> 对话实测 (1 token)
+    </label>
+    <button id="retestBtn">重测异常/未测</button>
+    <button class="primary" id="checkAllBtn">全部测活</button>
+  </div>
+  <div class="count-line" id="countLine"></div>
+
+  <div class="grid" id="cards"></div>
+  <div class="empty" id="empty" style="display:none"></div>
+
+  <footer>
+    检测说明：「检测」只查模型列表，不花额度，但只能证明 Key 有效、不能证明还有额度；<br>
+    「实测」会发一个 1 token 的最小请求，消耗极小额度，结果最准。部署到 Cloudflare 后检测经你自己的域名转发，不受浏览器跨域（CORS）拦截；本地双击打开时直连可能被拦，状态会标「无法判断」，不代表 Key 失效。<br>
+    余额：多数服务商不提供查余额接口，剩余量请手动更新；标「未知」就是真未知，不装作知道。
+  </footer>
+</div>
+
+<div id="confirmModal">
+  <div class="sheet">
+    <h3>请确认</h3>
+    <div id="confirmMsg"></div>
+    <div class="foot">
+      <button type="button" class="btn" id="confirmCancel">取消</button>
+      <button type="button" class="btn primary" id="confirmOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="modelModal">
+  <div class="sheet">
+    <h3 id="modelTitle">选择模型测试</h3>
+    <p class="hint" id="modelHint">点一个模型，就会用它真实调用一次（1 token）测试，并设为这张卡的测试模型。</p>
+    <input type="search" id="modelSearch" placeholder="搜索模型名…" style="width:100%">
+    <div id="modelList"></div>
+    <div class="foot">
+      <button type="button" id="modelCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal">
+  <div class="sheet">
+    <h3 id="formTitle">添加 Token</h3>
+    <form id="tokenForm">
+      <input type="hidden" id="f_id">
+      <div class="form-grid">
+        <div><label>名称 *</label><input id="f_name" required placeholder="如：AMD 免费额度"></div>
+        <div><label>服务商模板</label><select id="f_template"></select></div>
+        <div class="full"><label>Base URL</label><input id="f_baseUrl" placeholder="https://api.example.com/v1"></div>
+        <div class="full"><label>API Key</label><input id="f_apiKey" placeholder="sk-…" autocomplete="off">
+          <div class="hint">加密保存在本地浏览器，主密码忘了无法找回，请定期导出加密备份。</div></div>
+        <div><label>测试模型</label><input id="f_model" placeholder="如：deepseek-chat"></div>
+        <div><label>认证方式</label>
+          <select id="f_auth">
+            <option value="bearer">Bearer（OpenAI 兼容）</option>
+            <option value="x-api-key">x-api-key（Anthropic）</option>
+            <option value="x-goog">x-goog-api-key（Gemini）</option>
+            <option value="manual">手动管理（不自动检测）</option>
+          </select></div>
+        <div><label>类型</label>
+          <select id="f_type"><option value="free">免费</option><option value="paid">付费</option></select></div>
+        <div><label>重置周期</label>
+          <select id="f_reset">
+            <option value="none">不重置 / 一次性</option>
+            <option value="daily">每天重置</option>
+            <option value="monthly">每月重置</option>
+          </select></div>
+        <div><label>总额度</label><input id="f_quotaTotal" type="number" step="any" min="0" placeholder="未知留空"></div>
+        <div><label>剩余额度</label><input id="f_quotaLeft" type="number" step="any" min="0" placeholder="未知留空"></div>
+        <div><label>额度单位</label><input id="f_unit" placeholder="如：credits / pts / 元 / 万 tokens"></div>
+        <div><label>到期日</label><input id="f_expiry" type="date"></div>
+        <div><label>当前状态</label>
+          <select id="f_status">
+            <option value="unknown">❓ 未检测</option>
+            <option value="ok">✅ 可用</option>
+            <option value="quota">❌ 额度用完</option>
+            <option value="invalid">❌ Key 失效</option>
+            <option value="ratelimited">⏳ 限流中</option>
+            <option value="model_gone">⚠️ 模型下线</option>
+            <option value="error">❓ 无法判断</option>
+          </select></div>
+        <div><label>来源 / 领取链接</label><input id="f_source" placeholder="https://…"></div>
+        <div><label>标签（逗号分隔）</label><input id="f_tags" placeholder="如：主力, 备用, 快到期"></div>
+        <div class="full"><label>备注</label><textarea id="f_notes" rows="2" placeholder="如：活动期到 X 日、不能商用、绑卡情况…"></textarea></div>
+      </div>
+      <div class="foot">
+        <button type="button" id="cancelBtn">取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+<input type="file" id="fileInputCards" accept=".json,application/json" style="display:none">
+
+<script>
+"use strict";
+/* ============ 服务商模板 ============ */
+const TEMPLATES = [
+  {id:"custom",     name:"自定义（OpenAI 兼容）", baseUrl:"", model:"", auth:"bearer"},
+  {id:"amd",        name:"AMD Token Factory（中国站）", baseUrl:"https://developer.amd.com.cn/radeon/api/v1", model:"DeepSeek-V4.1-Flash", auth:"bearer"},
+  {id:"deepseek",   name:"DeepSeek", baseUrl:"https://api.deepseek.com/v1", model:"deepseek-chat", auth:"bearer"},
+  {id:"dashscope",  name:"通义千问 DashScope", baseUrl:"https://dashscope.aliyuncs.com/compatible-mode/v1", model:"qwen-plus", auth:"bearer"},
+  {id:"glm",        name:"智谱 GLM", baseUrl:"https://open.bigmodel.cn/api/paas/v4", model:"glm-4-flash", auth:"bearer"},
+  {id:"siliconflow",name:"硅基流动 SiliconFlow", baseUrl:"https://api.siliconflow.cn/v1", model:"Qwen/Qwen2.5-7B-Instruct", auth:"bearer"},
+  {id:"openrouter", name:"OpenRouter（可查余额）", baseUrl:"https://openrouter.ai/api/v1", model:"openai/gpt-4o-mini", auth:"bearer"},
+  {id:"openai",     name:"OpenAI", baseUrl:"https://api.openai.com/v1", model:"gpt-4o-mini", auth:"bearer"},
+  {id:"anthropic",  name:"Anthropic Claude", baseUrl:"https://api.anthropic.com/v1", model:"claude-haiku-4-5", auth:"x-api-key"},
+  {id:"gemini",     name:"Google Gemini", baseUrl:"https://generativelanguage.googleapis.com/v1beta", model:"gemini-2.5-flash", auth:"x-goog"},
+  {id:"adaption",   name:"Adaption Labs（手动管理）", baseUrl:"", model:"", auth:"manual"},
+  {id:"manual",     name:"其他（手动管理）", baseUrl:"", model:"", auth:"manual"},
+];
+const STATUS = {
+  ok:         {label:"✅ 可用",       cls:"ok"},
+  quota:      {label:"❌ 额度用完",   cls:"quota"},
+  invalid:    {label:"❌ Key 失效",   cls:"invalid"},
+  expired:    {label:"❌ 已过期",     cls:"expired"},
+  ratelimited:{label:"⏳ 限流中",     cls:"ratelimited"},
+  model_gone: {label:"⚠️ 模型下线",   cls:"model_gone"},
+  error:      {label:"❓ 无法判断",   cls:"error"},
+  unknown:    {label:"❓ 未检测",     cls:"unknown"},
+  nokey:      {label:"🔑 未填 Key",   cls:"unknown"},
+};
+const RESET_LABEL = {none:"不重置", daily:"每天重置", monthly:"每月重置"};
+const VAULT_KEY = "tokenkeeper.vault.v1";
+
+/* 本地存储封装：某些预览/沙盒环境会禁用 localStorage 并抛错，
+   这里降级为内存存储并标记，避免整个页面脚本崩掉。 */
+const memStore = {};
+let storageOK = true;
+function storeGet(k){
+  try{ return localStorage.getItem(k); }
+  catch(e){ storageOK = false; return memStore[k] ?? null; }
+}
+function storeSet(k, v){
+  try{ localStorage.setItem(k, v); }
+  catch(e){ storageOK = false; memStore[k] = v; }
+}
+function storeRemove(k){
+  try{ localStorage.removeItem(k); }
+  catch(e){ storageOK = false; delete memStore[k]; }
+}
+
+/* ============ 状态 ============ */
+let mode = "locked";           // locked | demo | vault
+let tokens = [];
+let cryptoKey = null;
+let saltB64 = null;
+let deletedIds = [];
+let cloud = {enabled:false, exists:null, version:0, authHex:""};
+
+/* ============ 工具 ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+/* 自定义确认弹窗（原生 confirm 在某些浏览器/自动化环境会被自动取消） */
+let confirmResolve = null;
+function confirmDialog(message, okText){
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    $("confirmMsg").textContent = message;
+    $("confirmOk").textContent = okText || "确定";
+    $("confirmModal").classList.add("show");
+    $("confirmOk").focus();
+  });
+}
+function settleConfirm(v){
+  $("confirmModal").classList.remove("show");
+  if(confirmResolve){ const r = confirmResolve; confirmResolve = null; r(v); }
+}
+$("confirmOk").addEventListener("click", () => settleConfirm(true));
+$("confirmCancel").addEventListener("click", () => settleConfirm(false));
+$("confirmModal").addEventListener("click", e => { if(e.target === $("confirmModal")) settleConfirm(false); });
+function maskKey(k){
+  if(!k) return "（未填 Key）";
+  if(k.length <= 10) return k.slice(0,3) + "••••";
+  return k.slice(0,6) + "••••••••" + k.slice(-4);
+}
+function daysUntil(dateStr){
+  if(!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr + "T00:00:00");
+  return Math.round((d - today) / 86400000);
+}
+function offsetDate(days){
+  const d = new Date(); d.setDate(d.getDate() + days);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;  // 本地日期，避免 UTC 差一天
+}
+function effectiveStatus(t){
+  const days = daysUntil(t.expiry);
+  const st = t.status || "unknown";
+  if(days !== null && days < 0 && ["ok","unknown","ratelimited","error"].includes(st)) return "expired";
+  // 手动记录的剩余额度为 0 且不重置，就不该再显示「可用」
+  if(t.quotaLeft === 0 && t.reset === "none" && ["ok","unknown"].includes(st)) return "quota";
+  // 预填卡片还没粘 Key 时，不能显示「可用」
+  if(t.auth !== "manual" && !t.apiKey && ["ok","unknown","ratelimited","error"].includes(st)) return "nokey";
+  return st;
+}
+function isDead(t){ return ["quota","invalid","expired"].includes(effectiveStatus(t)); }
+function isSoon(t){
+  const d = daysUntil(t.expiry);
+  return d !== null && d >= 0 && d <= 7 && !isDead(t);
+}
+function fmtTime(iso){
+  if(!iso) return "从未";
+  const d = new Date(iso);
+  return d.toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+
+/* ============ 演示数据（全是假的） ============ */
+function demoTokens(){
+  const base = {template:"custom",baseUrl:"",apiKey:"",model:"",auth:"bearer",type:"free",
+    reset:"none",quotaTotal:null,quotaLeft:null,unit:"",expiry:"",status:"unknown",
+    source:"",notes:"",tags:"",lastChecked:null,lastNote:""};
+  return [
+    {...base,id:uid(),name:"AMD 免费额度",template:"amd",
+      baseUrl:"https://developer.amd.com.cn/radeon/api/v1",apiKey:"rc-demo0000000000000000000000000abcd",
+      model:"DeepSeek-V4.1-Flash",reset:"daily",quotaTotal:5,quotaLeft:3.2,unit:"pts",
+      expiry:offsetDate(12),status:"ok",tags:"主力,每日重置",notes:"新用户活动期额度更高；北京时间零点重置。",
+      lastChecked:new Date().toISOString(),lastNote:"实测调用成功"},
+    {...base,id:uid(),name:"Adaption 1000 credits",template:"adaption",auth:"manual",
+      apiKey:"sk-demo-adaption-000000000000wxyz",quotaTotal:1000,quotaLeft:1000,unit:"credits",
+      status:"ok",notes:"永不过期；主要是数据/训练用途，不是聊天额度；免费版不能商用。"},
+    {...base,id:uid(),name:"DeepSeek 付费余额",template:"deepseek",
+      baseUrl:"https://api.deepseek.com/v1",apiKey:"sk-demo-deepseek-0000000000001234",
+      model:"deepseek-chat",type:"paid",quotaTotal:10,quotaLeft:8.4,unit:"元",
+      status:"ok",lastChecked:new Date().toISOString(),lastNote:"Key 有效（模型列表可达）"},
+    {...base,id:uid(),name:"硅基流动注册赠额",template:"siliconflow",
+      baseUrl:"https://api.siliconflow.cn/v1",apiKey:"sk-demo-silicon-0000000000005678",
+      model:"Qwen/Qwen2.5-7B-Instruct",quotaTotal:14,quotaLeft:null,unit:"元",
+      expiry:offsetDate(3),status:"unknown",notes:"领了之后还没测过，快到期了记得用。"},
+    {...base,id:uid(),name:"智谱 GLM 免费包",template:"glm",
+      baseUrl:"https://open.bigmodel.cn/api/paas/v4",apiKey:"demo.glm0000000000000000000000efgh",
+      model:"glm-4-flash",quotaTotal:2500,quotaLeft:0,unit:"万 tokens",
+      expiry:offsetDate(20),status:"quota",lastNote:"接口返回额度不足"},
+    {...base,id:uid(),name:"OpenRouter 免费模型",template:"openrouter",
+      baseUrl:"https://openrouter.ai/api/v1",apiKey:"sk-or-demo-000000000000000000ijkl",
+      model:"openai/gpt-4o-mini",status:"ratelimited",reset:"daily",
+      lastNote:"429 限流，等一会儿再试，不是没额度"},
+    {...base,id:uid(),name:"某限时活动赠额（已过期示例）",apiKey:"sk-demo-expired-000000000000mnop",
+      quotaTotal:100,quotaLeft:64,unit:"credits",expiry:offsetDate(-2),status:"ok",
+      notes:"到期日已过，系统自动标为已过期。"},
+  ];
+}
+
+/* ============ 加密存储（AES-GCM + PBKDF2） ============ */
+const b64enc = buf => {  // 分块编码，避免数据大时展开运算符爆栈
+  const bytes = new Uint8Array(buf);
+  let s = "";
+  for(let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const b64dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(password, saltBytes){
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt:saltBytes, iterations:210000, hash:"SHA-256"},
+    material, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+/* 派生加密密钥 + 保险库认证值（与密钥分离，服务端只存认证值的哈希） */
+async function deriveKeys(password, saltBytes){
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits(
+    {name:"PBKDF2", salt:saltBytes, iterations:210000, hash:"SHA-256"}, material, 512));
+  const key = await crypto.subtle.importKey("raw", bits.slice(0,32), {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
+  const authHash = await crypto.subtle.digest("SHA-256", bits.slice(32));
+  const authHex = [...new Uint8Array(authHash)].map(b => b.toString(16).padStart(2,"0")).join("");
+  return {key, authHex};
+}
+async function sha256Hex(text){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+let saveQueue = Promise.resolve();
+function saveVault(){  // 串行化保存，避免多次检测同时完成时旧数据覆盖新数据
+  saveQueue = saveQueue.then(doSaveVault).catch(() => {});
+  return saveQueue;
+}
+async function encryptPayload(){
+  const clean = tokens.map(t => Object.fromEntries(Object.entries(t).filter(([k]) => !k.startsWith("_"))));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({name:"AES-GCM", iv},
+    cryptoKey, new TextEncoder().encode(JSON.stringify({tokens:clean, deleted:deletedIds})));
+  return {v:1, salt:saltB64, iv:b64enc(iv), data:b64enc(data)};
+}
+async function doSaveVault(){
+  if(mode !== "vault" || !cryptoKey) return;
+  const blob = await encryptPayload();
+  storeSet(VAULT_KEY, JSON.stringify(blob));
+  if(cloud.enabled) await pushCloud(blob);
+}
+function accessTokenOrPrompt(){
+  let t = storeGet("tokenkeeper.accessToken") || "";
+  if(!t){
+    t = prompt("需要检测代理访问令牌（Bit/侯哥各自的那条）来同步共享保险库，填一次即可，只存在这个浏览器里：", "") || "";
+    if(t.trim()) storeSet("tokenkeeper.accessToken", t.trim());
+  }
+  return t.trim();
+}
+async function cloudFetch(path, options){
+  const res = await fetch(path, {...options, headers:{
+    "Content-Type":"application/json",
+    ...(cloud.authHex ? {"X-Vault-Auth":cloud.authHex} : {}),
+    ...((options && options.headers) || {})}});
+  const data = await res.json().catch(() => ({}));
+  return {status:res.status, data};
+}
+function mergeRemote(remoteTokens, remoteDeleted){
+  const tomb = new Map([...deletedIds, ...(remoteDeleted || [])].map(d => [d.id, d.at]));
+  const byId = new Map();
+  for(const t of [...remoteTokens, ...tokens]){
+    const cur = byId.get(t.id);
+    if(!cur || (t.updatedAt || "") >= (cur.updatedAt || "")) byId.set(t.id, t);
+  }
+  tokens = [...byId.values()].filter(t => {
+    const at = tomb.get(t.id);
+    return !at || (t.updatedAt || "") > at;
+  });
+  deletedIds = [...tomb.entries()].map(([id, at]) => ({id, at})).slice(-200);
+}
+async function pushCloud(blob){
+  try{
+    let r = await cloudFetch("/api/vault", {method:"PUT",
+      body:JSON.stringify({blob, baseVersion:cloud.version})});
+    if(r.status === 409){
+      const g = await cloudFetch("/api/vault", {method:"GET"});
+      if(g.status === 200){
+        const remote = await decryptWithKey(g.data.blob);
+        mergeRemote(remote.tokens, remote.deleted);
+        cloud.version = g.data.version;
+        const merged = await encryptPayload();
+        storeSet(VAULT_KEY, JSON.stringify(merged));
+        r = await cloudFetch("/api/vault", {method:"PUT",
+          body:JSON.stringify({blob:merged, baseVersion:cloud.version})});
+        render();
+      }
+    }
+    if(r.status === 200) cloud.version = r.data.version;
+    else console.warn("云端同步失败", r.status, r.data);
+  }catch(e){ console.warn("云端同步失败（本地已保存）", e); }
+}
+async function decryptWithKey(blob){
+  const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64dec(blob.iv)}, cryptoKey, b64dec(blob.data));
+  const parsed = JSON.parse(new TextDecoder().decode(plain));
+  if(!parsed || !Array.isArray(parsed.tokens)) throw new Error("保险库数据格式不对");
+  return {tokens:parsed.tokens, deleted:parsed.deleted || []};
+}
+async function mergePending(){
+  try{
+    const r = await cloudFetch("/api/pending", {method:"GET"});
+    const list = (r.data && r.data.pending) || [];
+    if(!list.length) return 0;
+    let added = 0;
+    for(const raw of list){
+      const card = sanitizeCard(raw);
+      if(card && !tokens.some(t => t.name === card.name)){
+        tokens.push({...card, id:uid(), createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(),
+                     lastChecked:null, lastNote:"由同伴/助手加入待合并队列"});
+        added++;
+      }
+    }
+    await cloudFetch("/api/pending", {method:"DELETE"});
+    return added;
+  }catch(e){ return 0; }
+}
+async function decryptBlob(password, blob){
+  const key = await deriveKey(password, b64dec(blob.salt));
+  const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64dec(blob.iv)}, key, b64dec(blob.data));
+  const parsed = JSON.parse(new TextDecoder().decode(plain));
+  if(!parsed || !Array.isArray(parsed.tokens)) throw new Error("保险库数据格式不对");
+  return {key, tokens: parsed.tokens, deleted: parsed.deleted || []};
+}
+async function unlockVault(password){
+  const blob = JSON.parse(storeGet(VAULT_KEY));
+  const {key, tokens: list, deleted} = await decryptBlob(password, blob);
+  tokens = list; deletedIds = deleted;
+  cryptoKey = key; saltB64 = blob.salt; mode = "vault";
+}
+async function createVault(password){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  saltB64 = b64enc(salt);
+  cryptoKey = await deriveKey(password, salt);
+  tokens = []; deletedIds = []; mode = "vault";
+  await saveVault();
+}
+
+/* ============ 渲染 ============ */
+function renderStats(){
+  const total = tokens.length;
+  const ok = tokens.filter(t => effectiveStatus(t) === "ok").length;
+  const soon = tokens.filter(isSoon).length;
+  const dead = tokens.filter(isDead).length;
+  $("stats").innerHTML = [
+    [total,"Token 总数"],[ok,"✅ 可用"],[soon,"⏰ 7 天内到期"],[dead,"❌ 已失效 / 用完 / 过期"],
+  ].map(([n,l]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+}
+function cardHtml(t){
+  const st = STATUS[effectiveStatus(t)] || STATUS.unknown;
+  const tpl = TEMPLATES.find(x => x.id === t.template);
+  const days = daysUntil(t.expiry);
+  const expiryTag = !t.expiry ? `<span class="tag">无到期日</span>`
+    : days < 0 ? `<span class="tag over">已过期 ${-days} 天</span>`
+    : days <= 7 ? `<span class="tag soon">⏰ ${days === 0 ? "今天到期" : days + " 天后到期"}（${esc(t.expiry)}）</span>`
+    : `<span class="tag">到期 ${esc(t.expiry)}</span>`;
+  let quotaHtml = "";
+  if(t.quotaTotal != null && t.quotaLeft != null && t.quotaTotal > 0){
+    const pct = Math.max(0, Math.min(100, t.quotaLeft / t.quotaTotal * 100));
+    quotaHtml = `<div class="meta">剩余额度 <b>${esc(t.quotaLeft)} / ${esc(t.quotaTotal)} ${esc(t.unit)}</b></div>
+      <div class="bar ${pct < 20 ? "low" : ""}"><i style="width:${pct}%"></i></div>`;
+  } else if(t.quotaTotal != null){
+    quotaHtml = `<div class="meta">总额度 <b>${esc(t.quotaTotal)} ${esc(t.unit)}</b> · 剩余 <b>未知</b></div>`;
+  } else {
+    quotaHtml = `<div class="meta">额度 <b>未知</b>（服务商不提供查询接口时请手动记录）</div>`;
+  }
+  const checking = t._checking;
+  return `<article class="card ${isDead(t) ? "dead" : ""}">
+    <div class="card-head">
+      <div><h3>${esc(t.name)}</h3><div class="provider">${esc(tpl ? tpl.name : t.template)}${t.model ? " · " + esc(t.model) : ""}</div></div>
+      <span class="pill ${st.cls}">${checking ? "⟳ 检测中…" : st.label}</span>
+    </div>
+    <div class="tags">
+      <span class="tag ${t.type}">${t.type === "paid" ? "付费" : "免费"}</span>
+      <span class="tag">${RESET_LABEL[t.reset] || "不重置"}</span>
+      ${expiryTag}
+      ${(t.tags || "").split(/[,，]/).map(s => s.trim()).filter(Boolean)
+        .map(s => `<span class="tag">#${esc(s)}</span>`).join("")}
+    </div>
+    <div class="keyrow"><code>${esc(t._revealed ? (t.apiKey || "（未填 Key）") : maskKey(t.apiKey))}</code>
+      <button data-act="reveal" data-id="${t.id}" title="显示/隐藏">${t._revealed ? "隐藏" : "显示"}</button>
+      <button data-act="copy" data-id="${t.id}" title="复制 Key">复制</button>
+    </div>
+    ${quotaHtml}
+    <div class="meta">上次检测：<b>${fmtTime(t.lastChecked)}</b>${t.lastNote ? " · " + esc(t.lastNote) : ""}
+      ${/^https?:\/\//i.test(t.source || "") ? `<br>来源：<a href="${esc(t.source)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(t.source)}</a>` : ""}
+    </div>
+    ${t.notes ? `<div class="note">${esc(t.notes)}</div>` : ""}
+    <div class="card-actions">
+      <button class="small" data-act="check" data-id="${t.id}" ${checking ? "disabled" : ""}>⟳ 检测</button>
+      <button class="small" data-act="probe" data-id="${t.id}" ${checking ? "disabled" : ""}>⚡ 实测（耗 1 token）</button>
+      <button class="small" data-act="models" data-id="${t.id}" ${checking ? "disabled" : ""} title="拉取这个 Key 能用的模型列表，选一个来测试">🧩 选模型测试</button>
+      <button class="small" data-act="edit" data-id="${t.id}">编辑</button>
+      <button class="small" data-act="duplicate" data-id="${t.id}" title="复制一张一样的卡，改个名字/Key 就能快速添加同类账号">⧉ 添加副本</button>
+      <button class="small danger" data-act="del" data-id="${t.id}">删除</button>
+    </div>
+  </article>`;
+}
+function render(){
+  renderStats();
+  // 厂商筛选选项随现有卡片动态生成，保留当前选择
+  const pf = $("providerFilter");
+  const currentProvider = pf.value;
+  const providers = [...new Set(tokens.map(t => t.template))];
+  pf.innerHTML = `<option value="all">全部厂商</option>` + providers.map(id => {
+    const tpl = TEMPLATES.find(x => x.id === id);
+    return `<option value="${esc(id)}">${esc(tpl ? tpl.name : id)}</option>`;
+  }).join("");
+  pf.value = providers.includes(currentProvider) ? currentProvider : "all";
+  const q = $("search").value.trim().toLowerCase();
+  const f = $("filter").value;
+  let list = tokens.filter(t => {
+    const tplName = (TEMPLATES.find(x => x.id === t.template) || {}).name || "";
+    if(pf.value !== "all" && t.template !== pf.value) return false;
+    if(q && !(t.name + " " + t.template + " " + tplName + " " + t.model + " " +
+              (t.tags || "") + " " + (t.notes || "") + " " + (t.baseUrl || ""))
+              .toLowerCase().includes(q)) return false;
+    if(f === "ok") return effectiveStatus(t) === "ok";
+    if(f === "problem") return isDead(t);
+    if(f === "soon") return isSoon(t);
+    if(f === "unknown") return ["unknown","error","nokey"].includes(effectiveStatus(t));
+    if(f === "free") return t.type === "free";
+    if(f === "paid") return t.type === "paid";
+    return true;
+  });
+  const sort = $("sort").value;
+  const indexOf = new Map(tokens.map((t,i) => [t.id, i]));
+  const addedKey = t => t.createdAt ? Date.parse(t.createdAt) : indexOf.get(t.id) - 1e12;
+  const expiryCmp = (a,b) => {
+    const da = daysUntil(a.expiry), db = daysUntil(b.expiry);
+    if(da === null && db === null) return 0;
+    if(da === null) return 1; if(db === null) return -1;
+    return da - db;
+  };
+  const okRank = t => ({ok:0, ratelimited:1, unknown:2, nokey:2, error:2,
+                         model_gone:3, quota:4, invalid:4, expired:4}[effectiveStatus(t)] ?? 2);
+  list.sort((a,b) => {
+    if(sort === "name") return a.name.localeCompare(b.name, "zh");
+    if(sort === "added-desc") return addedKey(b) - addedKey(a);
+    if(sort === "added-asc") return addedKey(a) - addedKey(b);
+    if(sort === "ok-first") return okRank(a) - okRank(b) || expiryCmp(a,b);
+    if(sort === "problem-first") return okRank(b) - okRank(a) || expiryCmp(a,b);
+    if(sort === "updated-desc")
+      return (Date.parse(b.updatedAt || b.lastChecked || 0) || 0) -
+             (Date.parse(a.updatedAt || a.lastChecked || 0) || 0);
+    if(sort === "quota-low"){
+      const qa = a.quotaLeft == null ? Infinity : a.quotaLeft;
+      const qb = b.quotaLeft == null ? Infinity : b.quotaLeft;
+      return qa - qb || expiryCmp(a,b);
+    }
+    return expiryCmp(a,b);
+  });
+  $("countLine").textContent = list.length === tokens.length
+    ? `共 ${tokens.length} 条` : `共 ${tokens.length} 条，筛选后 ${list.length} 条`;
+  $("cards").innerHTML = list.map(cardHtml).join("");
+  const empty = $("empty");
+  if(list.length === 0){
+    empty.style.display = "block";
+    empty.innerHTML = tokens.length === 0
+      ? "还没有 Token。点右上角「＋ 添加 Token」，把你领过的免费额度一个个加进来。"
+      : "没有符合筛选条件的 Token。";
+  } else empty.style.display = "none";
+  $("demoBanner").classList.toggle("show", mode === "demo");
+  $("lockBtn").textContent = mode === "demo" ? "退出演示" : "锁定";
+}
+
+/* ============ 检测 ============ */
+function classify(status, text, probe){
+  const body = (text || "").toLowerCase();
+  if(status >= 200 && status < 300) return {status:"ok", note: probe ? "实测调用成功" : "Key 有效（模型列表可达，未验证额度）"};
+  if(status === 401 || status === 403) return {status:"invalid", note:`接口返回 ${status}，Key 无效或无权限`};
+  if(status === 402) return {status:"quota", note:"接口返回 402，余额/额度不足"};
+  if(status === 429){
+    if(/insufficient|quota|balance|credit|额度|余额|欠费/.test(body))
+      return {status:"quota", note:"429 且提示额度/余额不足"};
+    if(/error code:\s*1015/i.test(text || ""))
+      return {status:"ratelimited", note:"对方网站按 IP 限流（Cloudflare 1015），不是账号限流；稍后或换网络再测"};
+    return {status:"ratelimited", note:`429 限流（接口原文：${(text || "").slice(0,120)}）`};
+  }
+  if(status === 404 || (status === 400 && /model/.test(body)))
+    return {status:"model_gone", note:`接口返回 ${status}，测试模型可能已下线或名称不对`};
+  if(status >= 500) return {status:"error", note:`服务商返回 ${status}，对方故障，稍后再测`};
+  return {status:"error", note:`接口返回 ${status}，无法判断：${(text || "").slice(0,120)}`};
+}
+/* 部署在 Cloudflare（或任何带 /api/check 的自托管环境）时，检测经自己的域名转发，避开 CORS；
+   本地双击打开（file://）或没有代理时，退回浏览器直连。 */
+let proxyTokenDeclined = false;  // 用户取消填令牌后，本次会话不再反复弹窗
+async function proxiedFetch(url, options){
+  if(location.protocol.startsWith("http")){
+    for(let attempt = 0; attempt < 2; attempt++){
+      const accessToken = storeGet("tokenkeeper.accessToken") || "";
+      const res = await fetch("/api/check", {
+        method: "POST",
+        headers: {"Content-Type":"application/json", "X-Access-Token": accessToken,
+          ...(cloud.authHex ? {"X-Vault-Auth": cloud.authHex} : {})},
+        body: JSON.stringify({url, method: options.method, headers: options.headers, body: options.body || null}),
+      });
+      if(res.status === 404 || res.status === 405) break;  // 没有代理，退回直连
+      const data = await res.json().catch(() => ({}));
+      if(res.ok && typeof data.status !== "number") break;  // 不是真代理（静态托管回了首页），退回直连
+      if(res.status === 401 && attempt === 0){
+        if(proxyTokenDeclined){
+          const err = new Error("未填检测代理令牌");
+          err.userNote = "未填检测代理令牌，无法检测（点右上角「检测代理令牌」可补填）";
+          err.keepStatus = true; err.abortBatch = true; throw err;
+        }
+        const entered = prompt("检测需要授权：正常情况下用主密码解锁共享保险库即可检测。\n若还没建共享保险库，可填访问令牌：", "");
+        if(entered){ storeSet("tokenkeeper.accessToken", entered.trim()); continue; }
+        proxyTokenDeclined = true;
+        const err = new Error("未填检测代理令牌");
+        err.userNote = "未填检测代理令牌，无法检测";
+        err.keepStatus = true; err.abortBatch = true; throw err;
+      }
+      if(!res.ok){
+        const err = new Error(data.error || "代理转发失败");
+        err.userNote = "检测代理：" + (data.error || "转发失败");
+        // 令牌不对/代理未配置是部署问题，不是 Token 的问题：保留原状态并中止批量
+        if(res.status === 401 || res.status === 503){ err.keepStatus = true; err.abortBatch = true; }
+        throw err;
+      }
+      if(data.status === 429 && /error code:\s*1015/i.test(data.body || ""))
+        break;  // 对方按 IP 限流了代理出口，退回浏览器直连
+      return {status: data.status, text: data.body || ""};
+    }
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try{
+    const res = await fetch(url, {...options, signal: ctrl.signal});
+    return {status: res.status, text: await res.text()};
+  } finally { clearTimeout(timer); }
+}
+async function checkToken(t, probe, opts = {}){
+  if(t._checking) return;
+  if(t.auth === "manual" || !t.baseUrl){
+    if(!opts.quiet) alert(`「${t.name}」是手动管理类型，没有可自动检测的接口。\n请登录服务商后台确认后，在「编辑」里手动改状态和剩余额度。`);
+    return;
+  }
+  if(!t.apiKey){ if(!opts.quiet) alert(`「${t.name}」还没填 API Key，先编辑补上。`); return; }
+  if(probe && !t.model){
+    if(!opts.quiet) alert(`「${t.name}」还没选测试模型，实测发不出去。\n点卡片上的「🧩 选模型测试」，选一个模型就会自动实测。`);
+    return;
+  }
+  if(probe && !opts.skipConfirm && !(await confirmDialog(`实测「${t.name}」会真实调用一次模型（max_tokens=1），消耗极小额度。继续？`, "继续实测"))) return;
+  t._checking = true; render();
+  const snapshot = [t.apiKey, t.baseUrl, t.model, t.auth].join("|");
+  const base = t.baseUrl.replace(/\/+$/, "");
+  const headers = {"Content-Type":"application/json"};
+  if(t.auth === "bearer") headers["Authorization"] = "Bearer " + t.apiKey;
+  if(t.auth === "x-api-key"){ headers["x-api-key"] = t.apiKey; headers["anthropic-version"] = "2023-06-01"; }
+  if(t.auth === "x-goog") headers["x-goog-api-key"] = t.apiKey;
+  let url, options = {headers};
+  if(!probe && t.template === "openrouter"){
+    url = base + "/auth/key"; options.method = "GET";
+  } else if(!probe){
+    url = base + "/models"; options.method = "GET";
+  } else if(t.auth === "x-api-key"){
+    url = base + "/messages"; options.method = "POST";
+    options.body = JSON.stringify({model:t.model, max_tokens:1, messages:[{role:"user",content:"ping"}]});
+  } else if(t.auth === "x-goog"){
+    url = `${base}/models/${encodeURIComponent(t.model)}:generateContent`; options.method = "POST";
+    options.body = JSON.stringify({contents:[{parts:[{text:"ping"}]}], generationConfig:{maxOutputTokens:1}});
+  } else {
+    url = base + "/chat/completions"; options.method = "POST";
+    options.body = JSON.stringify({model:t.model, max_tokens:1, messages:[{role:"user",content:"ping"}]});
+  }
+  let abortBatch = false, completed = false;
+  try{
+    let res = await proxiedFetch(url, options);
+    if(res.status === 429 && probe && !opts.retried){
+      await new Promise(r => setTimeout(r, 2500));
+      res = await proxiedFetch(url, options);
+    }
+    if([t.apiKey, t.baseUrl, t.model, t.auth].join("|") !== snapshot){
+      // 检测期间用户改了 Key/接口，这次结果作废，避免旧结果覆盖新配置
+      t._checking = false; render(); return {aborted:false};
+    }
+    const text = res.text;
+    const r = classify(res.status, text, probe);
+    t.status = r.status; t.lastNote = r.note; completed = true;
+    if(!probe && t.template === "openrouter" && res.status >= 200 && res.status < 300){
+      try{
+        const d = JSON.parse(text).data || {};
+        if(d.limit != null){
+          t.quotaTotal = d.limit; t.quotaLeft = d.limit_remaining; t.unit = t.unit || "USD";
+          t.lastNote = "已通过 OpenRouter 接口查到真实余额";
+        }
+      }catch(e){/* 解析失败不影响状态 */}
+    }
+  }catch(e){
+    abortBatch = !!e.abortBatch;
+    if(e.keepStatus){
+      t.lastNote = e.userNote;  // 代理配置问题，不动 Token 原状态和上次检测时间
+    } else {
+      t.status = "error";
+      t.lastNote = e.userNote || "请求没发出去（网络问题或浏览器跨域 CORS 拦截），无法判断 Key 是否有效";
+      completed = true;
+    }
+  }
+  if(completed){ t.lastChecked = new Date().toISOString(); t.updatedAt = t.lastChecked; }
+  t._checking = false;
+  await saveVault();
+  render();
+  return {aborted: abortBatch};
+}
+
+/* ============ 表单 ============ */
+function fillTemplates(){
+  $("f_template").innerHTML = TEMPLATES.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+}
+function openForm(t){
+  $("formTitle").textContent = t ? "编辑 Token" : "添加 Token";
+  const v = (id, val) => $(id).value = val ?? "";
+  v("f_id", t?.id || ""); v("f_name", t?.name); v("f_template", t?.template || "custom");
+  v("f_baseUrl", t?.baseUrl); v("f_apiKey", t?.apiKey); v("f_model", t?.model);
+  v("f_auth", t?.auth || "bearer"); v("f_type", t?.type || "free"); v("f_reset", t?.reset || "none");
+  v("f_quotaTotal", t?.quotaTotal); v("f_quotaLeft", t?.quotaLeft); v("f_unit", t?.unit);
+  v("f_expiry", t?.expiry); v("f_status", ["expired"].includes(t?.status) ? "unknown" : (t?.status || "unknown"));
+  v("f_source", t?.source); v("f_notes", t?.notes); v("f_tags", t?.tags);
+  $("modal").classList.add("show");
+  $("f_name").focus();
+}
+function closeForm(){ $("modal").classList.remove("show"); }
+$("f_template").addEventListener("change", e => {
+  const tpl = TEMPLATES.find(x => x.id === e.target.value);
+  if(!tpl) return;
+  if(tpl.baseUrl) $("f_baseUrl").value = tpl.baseUrl;
+  if(tpl.model) $("f_model").value = tpl.model;
+  $("f_auth").value = tpl.auth;
+});
+$("tokenForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const num = id => {
+    const s = $(id).value.trim();
+    if(s === "") return null;
+    const n = Number(s);
+    return (isFinite(n) && n >= 0) ? n : null;
+  };
+  const data = {
+    name:$("f_name").value.trim(), template:$("f_template").value,
+    baseUrl:$("f_baseUrl").value.trim(), apiKey:$("f_apiKey").value.trim(),
+    model:$("f_model").value.trim(), auth:$("f_auth").value, type:$("f_type").value,
+    reset:$("f_reset").value, quotaTotal:num("f_quotaTotal"), quotaLeft:num("f_quotaLeft"),
+    unit:$("f_unit").value.trim(), expiry:$("f_expiry").value, status:$("f_status").value,
+    source:/^https?:\/\//i.test($("f_source").value.trim()) ? $("f_source").value.trim() : "",
+    notes:$("f_notes").value.trim(), tags:$("f_tags").value.trim(),
+  };
+  const id = $("f_id").value;
+  if(id){
+    const t = tokens.find(x => x.id === id);
+    const endpointChanged = ["apiKey","baseUrl","model","auth"].some(k => t[k] !== data[k]);
+    Object.assign(t, data); t.updatedAt = new Date().toISOString();
+    if(endpointChanged){  // 换了 Key/接口，旧的「可用」结论作废
+      t.status = "unknown"; t.lastChecked = null; t.lastNote = "Key 或接口已变更，待重新检测";
+    }
+  } else {
+    tokens.push({id:uid(), lastChecked:null, lastNote:"", ...data, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()});
+  }
+  await saveVault();
+  closeForm(); render();
+});
+$("cancelBtn").addEventListener("click", closeForm);
+$("modal").addEventListener("click", e => { if(e.target === $("modal")) closeForm(); });
+
+/* ============ 卡片操作 ============ */
+$("cards").addEventListener("click", async e => {
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const t = tokens.find(x => x.id === btn.dataset.id);
+  if(!t) return;
+  const act = btn.dataset.act;
+  if(act === "reveal"){ t._revealed = !t._revealed; render(); }
+  if(act === "copy"){
+    try{ await navigator.clipboard.writeText(t.apiKey || ""); btn.textContent = "已复制"; }
+    catch(err){ prompt("复制失败，请手动复制：", t.apiKey || ""); }
+    setTimeout(render, 900);
+  }
+  if(act === "check") checkToken(t, false);
+  if(act === "probe") checkToken(t, true);
+  if(act === "models") pickModel(t);
+  if(act === "edit") openForm(t);
+  if(act === "duplicate"){
+    const clean = Object.fromEntries(Object.entries(t).filter(([k]) => !k.startsWith("_")));
+    let name = t.name + " 副本", n = 2;
+    while(tokens.some(x => x.name === name)) name = `${t.name} 副本${n++}`;
+    const clone = {...clean, id:uid(), name, status:"unknown", createdAt:new Date().toISOString(),
+      lastChecked:null, lastNote:"副本，待检测", updatedAt:new Date().toISOString()};
+    tokens.push(clone);
+    await saveVault(); render();
+    openForm(clone);  // 直接打开编辑，改名字/Key 保存即可
+  }
+  if(act === "del"){
+    if(await confirmDialog(`删除「${t.name}」？Key 记录会一起删掉，无法恢复。`, "删除")){
+      tokens = tokens.filter(x => x.id !== t.id);
+      deletedIds.push({id:t.id, at:new Date().toISOString()});
+      await saveVault(); render();
+    }
+  }
+});
+/* 拉取 Key 可用模型列表，选一个设为测试模型并立即实测 */
+async function pickModel(t){
+  if(t.auth === "manual" || !t.baseUrl){ alert(`「${t.name}」是手动管理类型，没有模型接口。`); return; }
+  if(!t.apiKey){ alert(`「${t.name}」还没填 API Key，先编辑补上。`); return; }
+  const base = t.baseUrl.replace(/\/+$/, "");
+  const headers = {"Content-Type":"application/json"};
+  if(t.auth === "bearer") headers["Authorization"] = "Bearer " + t.apiKey;
+  if(t.auth === "x-api-key"){ headers["x-api-key"] = t.apiKey; headers["anthropic-version"] = "2023-06-01"; }
+  if(t.auth === "x-goog") headers["x-goog-api-key"] = t.apiKey;
+  $("modelTitle").textContent = `选择模型测试 · ${t.name}`;
+  $("modelHint").textContent = "正在拉取模型列表…";
+  $("modelSearch").value = "";
+  $("modelList").innerHTML = "";
+  $("modelModal").classList.add("show");
+  let models = [];
+  try{
+    const res = await proxiedFetch(base + "/models", {method:"GET", headers});
+    if(res.status < 200 || res.status >= 300)
+      throw new Error(`接口返回 ${res.status}：${(res.text || "").slice(0,160)}`);
+    try{
+      const data = JSON.parse(res.text);
+      const list = data.data || data.models || [];
+      models = list.map(m => (m.id || m.name || "").replace(/^models\//, "")).filter(Boolean);
+    }catch(parseErr){
+      // 响应被截断或格式不标准时，直接从文本里提取模型 id
+      models = [...res.text.matchAll(/"id"\s*:\s*"([^"]+)"/g)].map(m => m[1]);
+    }
+    models = [...new Set(models)].sort();
+    if(!models.length) throw new Error("接口没返回模型列表");
+  }catch(e){
+    $("modelHint").textContent = "拉取失败：" + (e.userNote || e.message);
+    return;
+  }
+  $("modelHint").textContent = `共 ${models.length} 个模型。点一个就会用它真实调用一次（1 token）测试，并设为这张卡的测试模型。当前：${t.model || "未设"}`;
+  const renderList = () => {
+    const q = $("modelSearch").value.trim().toLowerCase();
+    const shown = models.filter(m => !q || m.toLowerCase().includes(q)).slice(0, 300);
+    $("modelList").innerHTML = shown.map(m =>
+      `<button type="button" data-model="${esc(m)}" class="${m === t.model ? "current" : ""}">${esc(m)}${m === t.model ? "（当前）" : ""}</button>`).join("")
+      || '<p class="hint">没有匹配的模型。</p>';
+  };
+  renderList();
+  $("modelSearch").oninput = renderList;
+  $("modelList").onclick = async e => {
+    const btn = e.target.closest("button[data-model]");
+    if(!btn) return;
+    $("modelModal").classList.remove("show");
+    t.model = btn.dataset.model;
+    t.updatedAt = new Date().toISOString();
+    await saveVault(); render();
+    checkToken(t, true);
+  };
+}
+$("modelCancel").addEventListener("click", () => $("modelModal").classList.remove("show"));
+$("addBtn").addEventListener("click", () => openForm(null));
+$("proxyTokenBtn").addEventListener("click", () => {
+  const current = storeGet("tokenkeeper.accessToken") || "";
+  const entered = prompt("检测代理访问令牌（部署到 Cloudflare 时设置的 ACCESS_TOKEN）。\n只存在这个浏览器里；留空并确定 = 清除。本地双击使用时不需要填。", current);
+  if(entered === null) return;
+  if(entered.trim()){ storeSet("tokenkeeper.accessToken", entered.trim()); proxyTokenDeclined = false; }
+  else storeRemove("tokenkeeper.accessToken");
+  alert(entered.trim() ? "已保存，下次检测自动带上。" : "已清除。");
+});
+$("search").addEventListener("input", render);
+$("providerFilter").addEventListener("change", render);
+$("filter").addEventListener("change", render);
+$("sort").addEventListener("change", () => { storeSet("tokenkeeper.sort", $("sort").value); render(); });
+{ const savedSort = storeGet("tokenkeeper.sort");
+  if(savedSort && [...$("sort").options].some(o => o.value === savedSort)) $("sort").value = savedSort; }
+function isCheckable(t){ return t.auth !== "manual" && !!t.baseUrl && !!t.apiKey; }
+function needsRetest(t){
+  return isCheckable(t) &&
+    ["quota","invalid","ratelimited","model_gone","error","unknown"].includes(effectiveStatus(t));
+}
+async function batchCheck(list, label){
+  const probe = $("probeMode").checked;
+  if(list.length === 0){ alert(`没有需要${label}的 Token（手动管理、未填 Key 的不参与）。`); return; }
+  if(probe && !(await confirmDialog(`${label}将对 ${list.length} 个 Token 各真实调用一次模型（每次 1 token），消耗极小额度。继续？`, "继续"))) return;
+  let tested = 0;
+  for(const t of list){
+    const r = await checkToken(t, probe, {quiet:true, skipConfirm:true});
+    if(r && r.aborted){
+      alert(`${label}已中止：检测代理配置有问题（看卡片上的提示）。已测 ${tested} 个，其余未测，状态未被改动。`);
+      return;
+    }
+    tested++;
+  }
+  const ok = list.filter(t => effectiveStatus(t) === "ok").length;
+  const dead = list.filter(isDead).length;
+  alert(`${label}完成：共测 ${list.length} 个，✅ 可用 ${ok} 个，❌ 失效/用完 ${dead} 个，其余 ${list.length - ok - dead} 个为限流/无法判断等状态，看卡片详情。`);
+}
+$("checkAllBtn").addEventListener("click", () => batchCheck(tokens.filter(isCheckable), "全部测活"));
+$("retestBtn").addEventListener("click", () => batchCheck(tokens.filter(needsRetest), "重测异常/未测"));
+
+/* ============ 导入 / 导出 ============ */
+$("exportBtn").addEventListener("click", () => {
+  if(mode !== "vault"){ alert("演示模式没有可导出的备份。先设置主密码并添加真 Token。"); return; }
+  const blob = storeGet(VAULT_KEY);
+  if(!blob){ alert("找不到保险库数据，无法导出。"); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([blob], {type:"application/json"}));
+  a.download = "token-keeper-backup-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+function startImport(){ $("fileInput").click(); }
+$("importBtn").addEventListener("click", startImport);
+$("importBtnLock").addEventListener("click", startImport);
+$("fileInput").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  if(file.size > 5 * 1024 * 1024){ alert("文件太大，不像备份文件，已取消导入。"); return; }
+  try{
+    const text = await file.text();
+    const blob = JSON.parse(text);
+    if(!blob.salt || !blob.iv || !blob.data) throw new Error("格式不对");
+    // 先验证主密码能解开这份备份，再覆盖现有保险库，避免坏文件把好数据冲掉
+    const pw = prompt("输入这份备份的主密码，先验证能解开再导入：", "");
+    if(!pw) return;
+    try{ await decryptBlob(pw, blob); }
+    catch(e){ alert("主密码不对或备份已损坏，未做任何更改。"); return; }
+    if(storeGet(VAULT_KEY) && !(await confirmDialog("导入会覆盖当前浏览器里的保险库，确定？", "覆盖导入"))) return;
+    storeSet(VAULT_KEY, text);
+    await unlockVault(pw);
+    showApp();
+    alert("备份已导入并解锁。");
+  }catch(err){ alert("导入失败：这不是有效的 Token Keeper 加密备份文件。"); }
+});
+
+/* ============ 导入卡片清单（不含 Key） ============ */
+function sanitizeCard(raw){
+  if(!raw || typeof raw !== "object" || !raw.name) return null;
+  const str = (v, max=500) => typeof v === "string" ? v.slice(0, max) : "";
+  const num = v => (typeof v === "number" && isFinite(v) && v >= 0) ? v : null;
+  const pick = (v, allowed, dflt) => allowed.includes(v) ? v : dflt;
+  return {
+    id: uid(),
+    name: str(raw.name, 120),
+    template: pick(raw.template, TEMPLATES.map(t => t.id), "custom"),
+    baseUrl: str(raw.baseUrl), apiKey: "",   // 清单导入强制不带 Key，导入后自己粘贴
+    model: str(raw.model, 120),
+    auth: pick(raw.auth, ["bearer","x-api-key","x-goog","manual"], "bearer"),
+    type: pick(raw.type, ["free","paid"], "free"),
+    reset: pick(raw.reset, ["none","daily","monthly"], "none"),
+    quotaTotal: num(raw.quotaTotal), quotaLeft: num(raw.quotaLeft),
+    unit: str(raw.unit, 60),
+    expiry: /^\d{4}-\d{2}-\d{2}$/.test(raw.expiry || "") ? raw.expiry : "",
+    status: pick(raw.status, ["ok","quota","invalid","ratelimited","model_gone","error","unknown"], "unknown"),
+    source: /^https?:\/\//i.test(str(raw.source)) ? str(raw.source) : "", notes: str(raw.notes, 1000),
+    tags: str(raw.tags, 200),
+    lastChecked: null, lastNote: str(raw.lastNote, 200),
+  };
+}
+$("importCardsBtn").addEventListener("click", () => $("fileInputCards").click());
+$("fileInputCards").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  if(file.size > 5 * 1024 * 1024){ alert("文件太大，不像卡片清单，已取消导入。"); return; }
+  try{
+    const parsed = JSON.parse(await file.text());
+    const list = Array.isArray(parsed) ? parsed : parsed.tokens;
+    if(!Array.isArray(list)) throw new Error("格式不对");
+    const existing = new Set(tokens.map(t => t.name.trim().toLowerCase()));
+    let added = 0, skipped = 0;
+    for(const raw of list){
+      const card = sanitizeCard(raw);
+      if(!card || existing.has(card.name.trim().toLowerCase())){ skipped++; continue; }
+      tokens.push({...card, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()});
+      existing.add(card.name.trim().toLowerCase());
+      added++;
+    }
+    await saveVault();
+    render();
+    alert(`导入完成：新增 ${added} 张卡片，跳过 ${skipped} 张（重名或格式不对）。\n卡片不带 Key，点「编辑」逐张粘贴你的 Key。` +
+      (mode === "demo" ? "\n注意：演示模式下导入的内容刷新即消失，正式使用请先设置主密码。" : ""));
+  }catch(err){ alert("导入失败：这不是有效的卡片清单 JSON。"); }
+});
+
+/* ============ 锁定 / 解锁 ============ */
+function showApp(){
+  $("lockScreen").style.display = "none";
+  $("app").style.display = "block";
+  render();
+}
+async function refreshCloudMeta(){
+  if(location.protocol !== "https:"){ cloud.exists = null; return; }
+  try{
+    const res = await fetch("/api/vault/meta");
+    const data = await res.json().catch(() => ({}));
+    cloud.exists = !!data.exists;
+    cloud.salt = data.salt || null;
+  }catch(e){ cloud.exists = null; }
+  const hasVault = !!storeGet(VAULT_KEY);
+  if(cloud.exists){
+    $("unlockBtn").textContent = "解锁共享保险库";
+    $("masterPw2").style.display = "none";
+    $("lockHint").textContent = "输入统一主密码解锁共享保险库（与同伴共用同一份数据）。主密码只在本机派生密钥，服务器上只有密文。";
+  } else if(cloud.exists === false){
+    $("unlockBtn").textContent = "创建共享保险库";
+    $("masterPw2").style.display = "block";
+    $("lockHint").textContent = "第一次使用：与同伴约一个统一主密码（至少 8 位、越长越好）创建共享保险库。之后换任何浏览器输这个密码就能同步。主密码忘了无法找回。";
+  }
+}
+function showLock(){
+  mode = "locked"; tokens = []; cryptoKey = null; cloud.enabled = false; cloud.authHex = "";
+  $("app").style.display = "none";
+  $("lockScreen").style.display = "flex";
+  const hasVault = !!storeGet(VAULT_KEY);
+  $("unlockBtn").textContent = hasVault ? "解锁" : "设置主密码并创建保险库";
+  $("masterPw2").style.display = hasVault ? "none" : "block";
+  $("lockHint").textContent = (hasVault
+    ? "主密码只用来解密本地数据，不会发到任何地方。忘了主密码 = 数据找不回，只能导入之前的加密备份。"
+    : "第一次使用：设一个主密码（至少 8 位），你的 Key 会用它加密后存在这个浏览器里。主密码忘了无法找回，请记牢并定期导出备份。")
+    + (storageOK ? "" : " ⚠️ 当前环境不允许本地存储，数据刷新即丢，请下载到自己电脑打开或部署到 Cloudflare 后使用。");
+  $("masterPw").value = ""; $("masterPw2").value = ""; $("lockErr").textContent = "";
+  $("masterPw").focus();
+  refreshCloudMeta();
+}
+$("unlockBtn").addEventListener("click", async () => {
+  const pw = $("masterPw").value;
+  if(!window.crypto || !crypto.subtle){
+    $("lockErr").textContent = "当前环境不支持加密（需要 https 或 localhost 打开），只能看演示数据。";
+    return;
+  }
+  if(!pw){ $("lockErr").textContent = "请输入主密码。"; return; }
+  try{
+    await refreshCloudMeta();
+    if(cloud.exists){
+      // 解锁云端共享保险库
+      const {key, authHex} = await deriveKeys(pw, b64dec(cloud.salt));
+      cryptoKey = key; saltB64 = cloud.salt; cloud.authHex = authHex;
+      const r = await cloudFetch("/api/vault", {method:"GET"});
+      if(r.status === 401) throw new Error("bad-password");
+      if(r.status !== 200) throw new Error("cloud-" + r.status);
+      const remote = await decryptWithKey(r.data.blob);
+      tokens = remote.tokens; deletedIds = remote.deleted;
+      cloud.version = r.data.version; cloud.enabled = true; mode = "vault";
+      const added = await mergePending();
+      await saveVault();
+      showApp();
+      if(added) alert(`已合并同伴/助手加入的 ${added} 张新卡片（不带 Key，点编辑补上）。`);
+      return;
+    }
+    if(cloud.exists === false){
+      // 创建云端共享保险库（统一主密码）
+      if(pw.length < 8){ $("lockErr").textContent = "主密码至少 8 位。"; return; }
+      if($("masterPw2").value !== pw){ $("lockErr").textContent = "两次输入的主密码不一致。"; return; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      saltB64 = b64enc(salt);
+      const {key, authHex} = await deriveKeys(pw, salt);
+      cryptoKey = key; cloud.authHex = authHex;
+      tokens = []; deletedIds = [];
+      // 本机旧保险库若能用同一密码解开，把旧卡片带进共享库
+      const localBlob = storeGet(VAULT_KEY);
+      if(localBlob){
+        try{
+          const old = await decryptBlob(pw, JSON.parse(localBlob));
+          tokens = old.tokens; deletedIds = old.deleted;
+        }catch(e){ /* 旧密码不同则从空库开始，可再导入卡片清单 */ }
+      }
+      mode = "vault";
+      const blob = await encryptPayload();
+      const initToken = accessTokenOrPrompt();
+      if(!initToken){ $("lockErr").textContent = "第一次建库需要填访问令牌（防陌生人抢先建库），建好后日常只用主密码。"; return; }
+      const r = await cloudFetch("/api/vault/init", {method:"POST",
+        headers:{"X-Access-Token":initToken},
+        body:JSON.stringify({salt:saltB64, authHash:await sha256Hex(authHex), blob})});
+      if(r.status === 409){ $("lockErr").textContent = "共享保险库已被同伴创建，请用统一主密码直接解锁。"; await refreshCloudMeta(); return; }
+      if(r.status !== 200) throw new Error("cloud-" + r.status);
+      cloud.version = r.data.version; cloud.enabled = true;
+      storeSet(VAULT_KEY, JSON.stringify(blob));
+      const added = await mergePending();
+      if(added) await saveVault();
+      showApp();
+      alert("共享保险库已创建。把统一主密码线下告诉同伴，他换任何浏览器输这个密码就能同步同一份数据。" +
+        (added ? `\n已合并待加入的 ${added} 张卡片。` : ""));
+      return;
+    }
+    // 云端不可达（本地文件等）：走本地保险库
+    const hasVault = !!storeGet(VAULT_KEY);
+    if(!hasVault){
+      if(pw.length < 8){ $("lockErr").textContent = "主密码至少 8 位。"; return; }
+      if($("masterPw2").value !== pw){ $("lockErr").textContent = "两次输入的主密码不一致。"; return; }
+      await createVault(pw);
+    } else {
+      await unlockVault(pw);
+    }
+    showApp();
+  }catch(e){
+    $("lockErr").textContent = e.message === "bad-password" || e.name === "OperationError"
+      ? "主密码不对，解不开。" : "解锁失败：" + e.message;
+  }
+});
+$("masterPw").addEventListener("keydown", e => { if(e.key === "Enter") $("unlockBtn").click(); });
+$("masterPw2").addEventListener("keydown", e => { if(e.key === "Enter") $("unlockBtn").click(); });
+$("demoBtn").addEventListener("click", () => { mode = "demo"; tokens = demoTokens(); showApp(); });
+$("lockBtn").addEventListener("click", showLock);
+
+/* 主题：借鉴 TokenPulse 的浅色/深色切换，选择记在本地 */
+function applyTheme(light){
+  document.body.classList.toggle("light", light);
+  $("themeBtn").textContent = light ? "深色模式" : "浅色模式";
+  storeSet("tokenkeeper.theme", light ? "light" : "dark");
+}
+$("themeBtn").addEventListener("click", () =>
+  applyTheme(!document.body.classList.contains("light")));
+applyTheme(storeGet("tokenkeeper.theme") === "light");
+
+fillTemplates();
+showLock();
+</script>
+</body>
+</html>

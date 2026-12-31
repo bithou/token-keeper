@@ -1,0 +1,10 @@
+# Token Keeper · Cloudflare Pages 配置
+# 部署方式见 README「部署到 Cloudflare（绑定自己的域名）」一节。
+name = "token-keeper"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "."
+
+# 可选：限制检测代理只能转发到这些域名（逗号分隔的域名后缀）。
+# 不设置则允许任意 https 公网域名（仍拦截内网/本机地址，且必须带访问令牌）。
+# [vars]
+# ALLOWED_HOSTS = "developer.amd.com.cn,api.deepseek.com,openrouter.ai"
