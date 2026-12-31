@@ -20,8 +20,8 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="65%" valign="top"><img src="docs/screenshot-pc.jpg" alt="PC 端界面" width="100%"><br><sub>PC 端</sub></td>
-    <td align="center" width="35%" valign="top"><img src="docs/screenshot-mobile.jpg" alt="手机端界面" width="100%"><br><sub>手机端</sub></td>
+    <td align="center" width="72%" valign="top"><img src="docs/screenshot-pc.jpg" alt="PC 端界面" width="100%"><br><sub>PC 端</sub></td>
+    <td align="center" width="28%" valign="top"><img src="docs/screenshot-mobile.jpg" alt="手机端界面" width="100%"><br><sub>手机端</sub></td>
   </tr>
 </table>
 <p align="center"><sub>均为演示数据</sub></p>
