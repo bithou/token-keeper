@@ -649,7 +649,7 @@ async function mergePending(){
         added++;
       }
     }
-    await cloudFetch("/api/pending", {method:"DELETE"});
+    await cloudFetch("/api/pending", {method:"DELETE", body: JSON.stringify({ids: list.map(c => c._pendingId).filter(Boolean)})});
     return added;
   }catch(e){ return 0; }
 }

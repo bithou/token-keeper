@@ -8,21 +8,9 @@
 //   4. 可选 ALLOWED_HOSTS 环境变量（逗号分隔的域名后缀），设置后只允许转发到这些域名。
 //   5. 不存储、不记录任何 Key 和请求内容；响应只回状态码和截断后的正文。
 
+import { json, safeEqual, sha256Hex, validAccessTokens } from "./_shared.js";
+
 const ALLOWED_HEADERS = ["authorization", "x-api-key", "x-goog-api-key", "anthropic-version", "content-type"];
-
-function json(obj, status = 200) {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
-}
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 function isPrivateIPv4(host) {
   const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
@@ -38,7 +26,7 @@ function isPrivateIPv4(host) {
   );
 }
 
-function isBlockedHost(hostname) {
+export function isBlockedHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return true;
   if (isPrivateIPv4(host)) return true;
@@ -56,7 +44,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   // 支持多条令牌：ACCESS_TOKEN（站长）+ ACCESS_TOKEN_HOU（侯哥专属，可单独作废）
-  const validTokens = [env.ACCESS_TOKEN, env.ACCESS_TOKEN_HOU].filter(Boolean);
+  const validTokens = validAccessTokens(env);
   if (!validTokens.length) {
     return json({ error: "服务器未配置 ACCESS_TOKEN，检测代理已禁用。请在 Cloudflare 项目设置里添加该密钥。" }, 503);
   }

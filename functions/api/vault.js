@@ -5,16 +5,7 @@
 // （由主密码派生、与加密密钥分离，服务端只存其 SHA-256）。
 // 待加入队列 pending：助手/同伴添加的不带 Key 卡片，解锁时客户端合并。
 
-async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-function accessTokenOk(request, env) {
-  const valid = [env.ACCESS_TOKEN, env.ACCESS_TOKEN_HOU].filter(Boolean);
-  const given = request.headers.get("x-access-token") || "";
-  return valid.some(t => safeEqual(given, t));
-}
+import { json, safeEqual, sha256Hex, accessTokenOk } from "./_shared.js";
 
 export async function handleVaultApi(request, env, url) {
   const path = url.pathname;
@@ -52,7 +43,7 @@ export async function handleVaultApi(request, env, url) {
       const cards = Array.isArray(payload.cards) ? payload.cards.slice(0, 50) : [];
       const clean = cards.map(c => {
         const { apiKey, ...rest } = c || {};
-        return rest;
+        return { ...rest, _pendingId: crypto.randomUUID() };
       }).filter(c => c && c.name);
       const list = (await env.VAULT_KV.get("pending", "json")) || [];
       const next = [...list, ...clean].slice(-200);
@@ -60,8 +51,16 @@ export async function handleVaultApi(request, env, url) {
       return json({ ok: true, pending: next.length });
     }
     if (request.method === "DELETE") {
-      await env.VAULT_KV.delete("pending");
-      return json({ ok: true });
+      // 按 ID 确认删除：只删客户端已合并的那批，期间新加入的不丢
+      let payload = {};
+      try { payload = await request.json(); } catch {}
+      const ids = Array.isArray(payload.ids) ? payload.ids : null;
+      if (!ids) { await env.VAULT_KV.delete("pending"); return json({ ok: true }); }
+      const list = (await env.VAULT_KV.get("pending", "json")) || [];
+      const next = list.filter(c => !ids.includes(c._pendingId));
+      if (next.length) await env.VAULT_KV.put("pending", JSON.stringify(next));
+      else await env.VAULT_KV.delete("pending");
+      return json({ ok: true, pending: next.length });
     }
     return json({ error: "方法不允许" }, 405);
   }
