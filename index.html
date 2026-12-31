@@ -194,6 +194,7 @@
       <button id="importBtnLock">导入加密备份</button>
     </div>
     <p class="hint" id="lockHint"></p>
+    <p class="hint" style="line-height:2">✅ 开源 MIT · ✅ 无追踪无广告 · ✅ 随时导出备份 · ✅ 自己部署自己保管</p>
     <p class="hint">开源：<a href="https://github.com/bithou/token-keeper" target="_blank" rel="noopener" style="color:var(--accent)">github.com/bithou/token-keeper</a></p>
   </div>
 </div>
@@ -282,6 +283,11 @@
       <p><b>主密码忘了怎么办？</b><br>
       找不回来——这是加密的代价。所以请：① 主密码设长一点并记牢；② 定期点「导出加密备份」存一份；
       ③ 不要把主密码和 Key 发给任何人。</p>
+      <p><b>不信我说的？自己验证：</b><br>
+      ① 代码全在 GitHub 公开，部署用的就是这份代码，没有隐藏后门文件；<br>
+      ② 演示模式零网络请求，可开浏览器开发者工具 Network 面板亲眼确认；<br>
+      ③ 本站无统计、无广告、无第三方脚本，页面源码可直接查看；<br>
+      ④ 数据随时可导出加密备份带走，不绑架你的数据。</p>
       <p><b>为什么不要在别人的站填真钥匙？</b><br>
       因为你无法验证对方的服务器有没有偷偷记录。正确用法是自己部署一份，域名和数据库都是你的。</p>
     </div>
@@ -943,6 +949,13 @@ async function proxiedFetch(url, options){
 }
 async function checkToken(t, probe, opts = {}){
   if(t._checking) return;
+  if(mode === "demo"){
+    t.lastChecked = new Date().toISOString();
+    t.lastNote = probe ? "演示模拟：实测调用成功（未发任何网络请求）" : "演示模拟：模型列表正常（未发任何网络请求）";
+    if(!["quota","invalid"].includes(t.status)) t.status = "ok";
+    render();
+    return {demo:true};
+  }
   if(t.auth === "manual" || !t.baseUrl){
     if(!opts.quiet) alert(`「${t.name}」是手动管理类型，没有可自动检测的接口。\n请登录服务商后台确认后，在「编辑」里手动改状态和剩余额度。`);
     return;
