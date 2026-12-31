@@ -2,7 +2,7 @@
 
 # 🗝️ Token Keeper · 额度管家
 
-**把散落各处的免费 / 付费 API Token 管起来——哪些能用、哪些失效、哪些快过期，一眼看清。**
+**把散落各处的免费 / 付费 API Token 管起来——哪些还能用、哪些已失效、哪些快过期，一眼看清。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Cloudflare](https://img.shields.io/badge/Deploy-Cloudflare-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
@@ -34,7 +34,7 @@
 | 🚦 **状态分得清** | ✅ 可用 · ❌ 额度用完 · ❌ Key 失效 · ❌ 已过期 · ⏳ 限流 · ⚠️ 模型下线 · ❓ 未检测；429 会看错误内容区分限流与没额度，不误判 |
 | 🔍 **两档检测** | 「检测」查模型列表不花额度；「实测」真实调用 1 token 结果最准；OpenRouter 可查真实余额，其余标「未知」不装懂 |
 | 🧩 **选模型测试** | 拉取 Key 的全部可用模型，点一个设为测试模型并立即实测 |
-| 👥 **共享保险库** | 统一主密码加密同步到 Cloudflare KV，换任何浏览器输密码即同步；多人共用同一主密码共同管理，日常只需主密码 |
+| ☁️ **云端同步** | 加密同步到 Cloudflare KV，换任何浏览器输密码即同步 |
 | ⚡ **批量测活** | 全部测活 / 只重测异常未测；添加副本一键复制卡片，添加同类账号快得多 |
 | 🗂️ **排序筛选** | 可用优先、添加先后、字母、到期日、问题优先、最近更新、额度少优先；搜索覆盖名称/标签/备注/接口 |
 | 🎨 **细节** | 浅色/深色模式、中英切换、到期高亮、演示数据、导入卡片清单（强制丢弃 Key 字段）、加密备份导入导出 |
@@ -59,7 +59,7 @@ python3 -m http.server 8765   # 打开 http://localhost:8765
 2. **部署代码**：Cloudflare 控制台 → Workers & Pages → Create → Pages → Connect to Git 选本仓库，构建命令留空、输出目录 `/`；或命令行 `wrangler pages deploy .`
 3. **设置 Secret**：项目 Settings → Variables and Secrets 添加 `ACCESS_TOKEN`（可选 `ACCESS_TOKEN_HOU` 给第二个人单独令牌），重新部署生效
 4. **绑域名**：Custom domains 填你的子域名，同账号域名 DNS 自动配好
-5. **共享保险库（可选）**：创建 KV 命名空间并以变量名 `VAULT_KV` 绑定到项目；打开站点用统一主密码创建共享保险库（第一次填一次访问令牌防抢先建库，之后日常只用主密码）
+5. **云端同步（可选）**：创建 KV 命名空间并以变量名 `VAULT_KV` 绑定到项目；打开站点设密码创建保险库（第一次填一次访问令牌防抢先建库，之后日常只用密码）
 
 > ⚠️ 不要把部署站公开给陌生人填 Key。分享的是**代码**，让每个人部署自己的。
 > 建议再加一层 Cloudflare Access，只放行你自己的邮箱。
