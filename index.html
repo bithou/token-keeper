@@ -1459,7 +1459,7 @@ $("unlockBtn").addEventListener("click", async () => {
     showApp();
   }catch(e){
     $("lockErr").textContent = e.message === "bad-password" || e.name === "OperationError"
-      ? "主密码不对，解不开。" : "解锁失败：" + e.message;
+      ? "密码不对，无法登录。" : "解锁失败：" + e.message;
   }
 });
 $("masterPw").addEventListener("keydown", e => { if(e.key === "Enter") $("unlockBtn").click(); });
