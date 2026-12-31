@@ -2,7 +2,7 @@
 
 # 🗝️ Token Keeper · 额度管家
 
-**把散落各处的免费 / 付费 API Token 管起来——哪些能用、哪些已失效、哪些快过期，一眼看清。**
+**把散落各处的免费 / 付费 API Token 管起来——哪些能用、哪些失效、哪些快过期，一眼看清。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Cloudflare](https://img.shields.io/badge/Deploy-Cloudflare-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
