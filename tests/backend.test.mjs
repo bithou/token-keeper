@@ -60,3 +60,15 @@ test("auth failure rate limit kicks in at 20", async () => {
   }
   assert.equal(last.status, 429);
 });
+test("member auth works, revoked member rejected", async () => {
+  const env = { VAULT_KV: mockKV(), ACCESS_TOKENS: "tok1" };
+  const memberAuth = "member-auth-value";
+  await env.VAULT_KV.put("vault", JSON.stringify({ salt: "s", authHash: "legacy", blob: "b", version: 1,
+    members: [{ name: "侯哥", salt: "ms", iterations: 600000, wrapped: { iv: "i", data: "d" }, authHash: await sha256Hex(memberAuth) }] }));
+  const get = () => handleVaultApi(new Request("https://x/api/vault",
+    { headers: { "x-vault-auth": memberAuth } }), env, new URL("https://x/api/vault"));
+  assert.equal((await get()).status, 200);
+  const rec = JSON.parse(await env.VAULT_KV.get("vault")); rec.members = [];
+  await env.VAULT_KV.put("vault", JSON.stringify(rec));
+  assert.equal((await get()).status, 401);
+});

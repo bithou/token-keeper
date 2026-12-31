@@ -54,7 +54,10 @@ export async function onRequestPost(context) {
     // 已用统一主密码解锁共享保险库的人，凭保险库认证值即可检测，不用再填令牌
     const rec = await env.VAULT_KV.get("vault", "json");
     const auth = request.headers.get("x-vault-auth") || "";
-    if (rec && auth && safeEqual(await sha256Hex(auth), rec.authHash)) authorized = true;
+    if (rec && auth) {
+      const h = await sha256Hex(auth);
+      if (safeEqual(h, rec.authHash) || (rec.members || []).some(m => safeEqual(h, m.authHash))) authorized = true;
+    }
   }
   if (!authorized) {
     if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);

@@ -182,6 +182,7 @@
     <p id="lockDesc">想要把你的 API Token Key 管理起来，<br>哪些能用、哪些失效、哪些过期，一眼看清。<br>
     <span style="color:var(--warn,#e8b34b)">⚠️ 此登录密码是站长自用，请忽略。</span><br>
     想了解点「点击演示」；想自己用，去 GitHub 免费部署属于你的；所有数据仅储存在你自己的服务器，本站仅提供源代码。</p>
+    <input type="text" id="memberName" placeholder="成员名（共用密码登录可留空）" autocomplete="username">
     <input type="password" id="masterPw" placeholder="密码" autocomplete="current-password">
     <input type="password" id="masterPw2" placeholder="再输一次确认（第一次创建时）" autocomplete="new-password" style="display:none;margin-top:0">
     <div class="err" id="lockErr"></div>
@@ -218,6 +219,7 @@
       <button id="importCardsBtn" title="导入一份不含 Key 的卡片清单 JSON，合并进当前保险库">导入卡片清单</button>
       <button id="proxyTokenBtn" title="部署到 Cloudflare 后，检测请求经你自己的域名转发，需要填部署时设置的 ACCESS_TOKEN">检测代理令牌</button>
       <button class="primary" id="addBtn">＋ 添加 Token</button>
+      <button id="membersBtn">成员管理</button>
       <button id="changePwBtn">修改主密码</button>
       <button id="clearCacheBtn">清除本机缓存</button>
       <button id="lockBtn">锁定</button>
@@ -559,7 +561,15 @@ async function deriveKeys(password, saltBytes, iterations){
   const key = await crypto.subtle.importKey("raw", bits.slice(0,32), {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
   const authHash = await crypto.subtle.digest("SHA-256", bits.slice(32));
   const authHex = [...new Uint8Array(authHash)].map(b => b.toString(16).padStart(2,"0")).join("");
-  return {key, authHex};
+  return {key, authHex, rawKey: bits.slice(0,32)};
+}
+let vaultKeyRaw = null;
+async function wrapVaultKey(memberPw, rawKey){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const {key, authHex} = await deriveKeys(memberPw, salt, PBKDF2_ITER);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, rawKey);
+  return {salt:b64enc(salt), iterations:PBKDF2_ITER, wrapped:{iv:b64enc(iv), data:b64enc(data)}, authHash:await sha256Hex(authHex)};
 }
 async function sha256Hex(text){
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -616,7 +626,7 @@ async function pushCloud(blob){
     const mig = cloud.pendingAuthHex
       ? {newAuthHash: await sha256Hex(cloud.pendingAuthHex), iterations: PBKDF2_ITER, ...(cloud.pendingSalt ? {newSalt: cloud.pendingSalt} : {})} : {};
     let r = await cloudFetch("/api/vault", {method:"PUT",
-      body:JSON.stringify({blob, baseVersion:cloud.version, ...mig})});
+      body:JSON.stringify({blob, baseVersion:cloud.version, ...mig, ...(cloud.membersDirty ? {members:cloud.membersFull} : {})})});
     if(r.status === 409){
       const g = await cloudFetch("/api/vault", {method:"GET"});
       if(g.status === 200){
@@ -631,7 +641,7 @@ async function pushCloud(blob){
       }
     }
     if(r.status === 200){ cloud.version = r.data.version;
-      if(cloud.pendingAuthHex){ cloud.authHex = cloud.pendingAuthHex; cloud.pendingAuthHex = ""; cloud.pendingSalt = ""; } }
+      if(cloud.pendingAuthHex){ cloud.authHex = cloud.pendingAuthHex; cloud.pendingAuthHex = ""; cloud.pendingSalt = ""; cloud.membersDirty = false; } }
     else console.warn("云端同步失败", r.status, r.data);
   }catch(e){ console.warn("云端同步失败（本地已保存）", e); }
 }
@@ -691,7 +701,7 @@ let LANG = storeGet("tokenkeeper.lang") === "en" ? "en" : "zh";
 const I18N = {
   "额度管家":"Quota Keeper","共享保险库 · 主密码加密同步 · 服务器只有密文":"Shared vault · master-password encrypted sync · server holds ciphertext only",
   "浅色模式":"Light","深色模式":"Dark","导出加密备份":"Export backup","导入备份":"Import backup",
-  "导入卡片清单":"Import card list","清除本机缓存":"Clear local cache","修改主密码":"Change master password","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
+  "导入卡片清单":"Import card list","清除本机缓存":"Clear local cache","修改主密码":"Change master password","成员管理":"Members","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
   "搜索名称、标签、备注、Base URL…":"Search name, tags, notes, Base URL…",
   "全部厂商":"All providers","全部状态":"All statuses","✅ 可用":"✅ Available",
   "❌ 有问题（失效/用完/过期）":"❌ Problems","⏰ 7 天内到期":"⏰ Expiring in 7 days","❓ 未检测":"❓ Untested",
@@ -1243,6 +1253,31 @@ $("proxyTokenBtn").addEventListener("click", () => {
   else sessionAccessToken = "";
   alert(entered.trim() ? "已设置，本页检测自动带上（刷新后失效）。" : "已清除。");
 });
+$("membersBtn").addEventListener("click", async () => {
+  if(mode !== "vault" || !cloud.enabled){ alert("成员管理只在云端共享保险库可用。"); return; }
+  const names = (cloud.members || []).map(m => m.name + (m.role === "owner" ? "（站长）" : "")).join("、") || "（暂无）";
+  const action = prompt(`当前成员：${names}\n\n输入要添加的成员名（给他设独立密码）；\n输入「删除:成员名」吊销某成员；留空取消。`, "") || "";
+  if(!action.trim()) return;
+  if(action.startsWith("删除:") || action.startsWith("删除：")){
+    const name = action.slice(3).trim();
+    if(name === cloud.currentMember){ alert("不能吊销自己。"); return; }
+    if(!(await confirmDialog(`吊销成员「${name}」？他的独立密码将立刻失效，无法再登录。`, "吊销"))) return;
+    cloud.membersFull = (cloud.members || []).filter(m => m.name !== name);
+    cloud.members = cloud.membersFull; cloud.membersDirty = true;
+    await saveVault(); alert(`已吊销成员「${name}」。`);
+    return;
+  }
+  const name = action.trim();
+  if((cloud.members || []).some(m => m.name === name)){ alert("成员名已存在。"); return; }
+  const mpw = prompt(`给成员「${name}」设独立密码（至少 12 位），线下告诉他，登录时填成员名+这个密码：`, "") || "";
+  if(mpw.length < 12){ if(mpw) alert("成员密码至少 12 位。"); return; }
+  if(!vaultKeyRaw){ alert("当前会话没有保险库密钥，请重新登录后再添加成员。"); return; }
+  const w = await wrapVaultKey(mpw, vaultKeyRaw);
+  cloud.membersFull = [...(cloud.members || []), {name, role:"member", ...w}];
+  cloud.members = cloud.membersFull; cloud.membersDirty = true;
+  await saveVault();
+  alert(`成员「${name}」已添加。他登录时填成员名「${name}」+ 独立密码即可，不用共用主密码。`);
+});
 $("changePwBtn").addEventListener("click", async () => {
   if(mode !== "vault"){ alert("演示模式不能改密码。"); return; }
   const np = prompt("输入新主密码（至少 12 位）。改完后同伴也要用新密码登录，请线下通知他：", "") || "";
@@ -1388,7 +1423,7 @@ async function refreshCloudMeta(){
     const res = await fetch("/api/vault/meta");
     const data = await res.json().catch(() => ({}));
     cloud.exists = !!data.exists;
-    cloud.salt = data.salt || null; cloud.iterations = data.iterations || 210000;
+    cloud.salt = data.salt || null; cloud.iterations = data.iterations || 210000; cloud.members = data.members || [];
   }catch(e){ cloud.exists = null; }
   const hasVault = !!storeGet(VAULT_KEY);
   if(cloud.exists){
@@ -1426,9 +1461,21 @@ $("unlockBtn").addEventListener("click", async () => {
   try{
     await refreshCloudMeta();
     if(cloud.exists){
-      // 解锁云端共享保险库
-      const {key, authHex} = await deriveKeys(pw, b64dec(cloud.salt), cloud.iterations);
-      cryptoKey = key; saltB64 = cloud.salt; cloud.authHex = authHex; currentIter = cloud.iterations;
+      const memberName = $("memberName").value.trim();
+      const member = memberName ? (cloud.members || []).find(m => m.name === memberName) : null;
+      if(memberName && !member) throw new Error("bad-password");
+      if(member){ // 成员独立密码登录：解开被包装的保险库密钥
+        const mk = await deriveKeys(pw, b64dec(member.salt), member.iterations);
+        let raw;
+        try{ raw = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64dec(member.wrapped.iv)}, mk.key, b64dec(member.wrapped.data)); }
+        catch(e){ throw new Error("bad-password"); }
+        vaultKeyRaw = new Uint8Array(raw);
+        cryptoKey = await crypto.subtle.importKey("raw", vaultKeyRaw, {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
+        saltB64 = cloud.salt; cloud.authHex = mk.authHex; currentIter = cloud.iterations; cloud.currentMember = memberName;
+      } else { // 共用主密码登录（兼容旧方式）
+        const {key, authHex, rawKey} = await deriveKeys(pw, b64dec(cloud.salt), cloud.iterations);
+        cryptoKey = key; vaultKeyRaw = rawKey; saltB64 = cloud.salt; cloud.authHex = authHex; currentIter = cloud.iterations;
+      }
       const r = await cloudFetch("/api/vault", {method:"GET"});
       if(r.status === 401) throw new Error("bad-password");
       if(r.status !== 200) throw new Error("cloud-" + r.status);
@@ -1439,6 +1486,11 @@ $("unlockBtn").addEventListener("click", async () => {
         const up = await deriveKeys(pw, b64dec(cloud.salt), PBKDF2_ITER);
         cryptoKey = up.key; currentIter = PBKDF2_ITER;
         cloud.pendingAuthHex = up.authHex;
+      }
+      if(!member && !(cloud.members || []).length && vaultKeyRaw){
+        const w = await wrapVaultKey(pw, vaultKeyRaw);
+        cloud.membersFull = [{name:"站长", role:"owner", ...w}];
+        cloud.members = cloud.membersFull; cloud.membersDirty = true; cloud.currentMember = "站长";
       }
       const added = await mergePending();
       await saveVault();

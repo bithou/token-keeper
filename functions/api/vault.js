@@ -7,6 +7,12 @@
 
 import { json, safeEqual, sha256Hex, accessTokenOk, authRateLimited, recordAuthFailure, clearAuthFailures } from "./_shared.js";
 
+async function authOk(rec, auth) {
+  if (!auth) return false;
+  const h = await sha256Hex(auth);
+  if (safeEqual(h, rec.authHash)) return true;
+  return (rec.members || []).some(m => safeEqual(h, m.authHash));
+}
 export async function handleVaultApi(request, env, url) {
   const path = url.pathname;
   if (!path.startsWith("/api/vault") && path !== "/api/pending") return null;
@@ -15,7 +21,7 @@ export async function handleVaultApi(request, env, url) {
   if (path === "/api/vault/meta" && request.method === "GET") {
     const rec = await env.VAULT_KV.get("vault", "json");
     return json(rec
-      ? { exists: true, salt: rec.salt, version: rec.version, updatedAt: rec.updatedAt, iterations: rec.iterations || 210000 }
+      ? { exists: true, salt: rec.salt, version: rec.version, updatedAt: rec.updatedAt, iterations: rec.iterations || 210000, members: (rec.members || []).map(m => ({name:m.name, salt:m.salt, iterations:m.iterations, wrapped:m.wrapped, role:m.role})) }
       : { exists: false });
   }
 
@@ -33,7 +39,7 @@ export async function handleVaultApi(request, env, url) {
     if (request.method === "GET" || request.method === "DELETE") {
       const rec = await env.VAULT_KV.get("vault", "json");
       const auth = request.headers.get("x-vault-auth") || "";
-      if (!rec || !safeEqual(await sha256Hex(auth), rec.authHash)) {
+      if (!rec || !(await authOk(rec, auth))) {
         if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);
         await recordAuthFailure(env, request);
         return json({ error: "主密码不对" }, 401);
@@ -78,7 +84,7 @@ export async function handleVaultApi(request, env, url) {
     try { payload = await request.json(); } catch { return json({ error: "请求格式不对" }, 400); }
     if (!payload.salt || !payload.authHash || !payload.blob)
       return json({ error: "缺少 salt/authHash/blob" }, 400);
-    const rec = { salt: payload.salt, authHash: payload.authHash, blob: payload.blob, iterations: payload.iterations || 600000,
+    const rec = { salt: payload.salt, authHash: payload.authHash, blob: payload.blob, iterations: payload.iterations || 600000, members: payload.members || [],
                   version: 1, updatedAt: new Date().toISOString() };
     await env.VAULT_KV.put("vault", JSON.stringify(rec));
     return json({ ok: true, version: 1 });
@@ -88,7 +94,7 @@ export async function handleVaultApi(request, env, url) {
     const rec = await env.VAULT_KV.get("vault", "json");
     if (!rec) return json({ error: "共享保险库还不存在" }, 404);
     const auth = request.headers.get("x-vault-auth") || "";
-    if (!safeEqual(await sha256Hex(auth), rec.authHash)) {
+    if (!(await authOk(rec, auth))) {
       if (await authRateLimited(env, request)) return json({ error: "尝试次数过多，请 10 分钟后再试" }, 429);
       await recordAuthFailure(env, request);
       return json({ error: "主密码不对" }, 401);
@@ -103,6 +109,7 @@ export async function handleVaultApi(request, env, url) {
       return json({ error: "云端已有更新版本", version: rec.version }, 409);
     const next = { ...rec, blob: payload.blob, version: rec.version + 1,
                    ...(payload.newAuthHash ? { authHash: payload.newAuthHash, iterations: payload.iterations || rec.iterations, ...(payload.newSalt ? { salt: payload.newSalt } : {}) } : {}),
+                   ...(Array.isArray(payload.members) ? { members: payload.members.map(m => { const old=(rec.members||[]).find(x=>x.name===m.name); return m.authHash ? m : {...old, ...m, authHash: old && old.authHash}; }) } : {}),
                    updatedAt: new Date().toISOString() };
     await env.VAULT_KV.put("vault", JSON.stringify(next));
     return json({ ok: true, version: next.version });
