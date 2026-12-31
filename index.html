@@ -139,6 +139,25 @@
     footer{text-align:center}
   }
 
+  body.shot-mobile body{padding:18px 14px 48px}
+  body.shot-mobile header.top{flex-direction:column;align-items:center;text-align:center;gap:12px}
+  body.shot-mobile .title-block{flex-direction:column;align-items:center;gap:8px;text-align:center}
+  body.shot-mobile .title-block h1{justify-content:center}
+  body.shot-mobile .actions{justify-content:center;width:100%}
+  body.shot-mobile .actions button{flex:1 1 auto;padding:10px 8px;font-size:13px}
+  body.shot-mobile .stats{grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+  body.shot-mobile .stat{text-align:center;padding:14px 8px}
+  body.shot-mobile .stat .num{font-size:24px}
+  body.shot-mobile .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+  body.shot-mobile .toolbar input[type=search]{grid-column:1/-1;min-width:0;text-align:center}
+  body.shot-mobile .toolbar select{width:100%;text-align:center;text-align-last:center;padding:11px 6px}
+  body.shot-mobile .toolbar label{grid-column:1/-1;justify-content:center;padding:4px 0}
+  body.shot-mobile .toolbar button{width:100%;padding:11px 6px}
+  body.shot-mobile #sort{grid-column:1/-1;font-weight:600}
+  body.shot-mobile .count-line{text-align:center}
+  body.shot-mobile footer{text-align:center}
+  body.shot-mobile{max-width:430px;margin:0 auto}
+
   .sheet .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
   .hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
   #modelModal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:flex-start;
@@ -1069,7 +1088,9 @@ async function pickModel(t){
   $("modelList").innerHTML = "";
   $("modelModal").classList.add("show");
   let models = [];
-  try{
+  if(mode === "demo"){
+    models = ["DeepSeek-V4.1-Flash","deepseek-chat","deepseek-reasoner","gpt-4o-mini","qwen-max","glm-4-flash","claude-sonnet-4-5","gemini-2.5-flash"];
+  } else try{
     const res = await proxiedFetch(base + "/models", {method:"GET", headers});
     if(res.status < 200 || res.status >= 300)
       throw new Error(`接口返回 ${res.status}：${(res.text || "").slice(0,160)}`);
@@ -1375,6 +1396,11 @@ $("langBtn").addEventListener("click", () => setLang(LANG === "en" ? "zh" : "en"
 $("langBtnLock").addEventListener("click", () => setLang(LANG === "en" ? "zh" : "en"));
 showLock();
 applyI18n();
+const _q = new URLSearchParams(location.search);
+if(_q.get("shot") === "mobile") document.body.classList.add("shot-mobile");
+if(_q.get("demo") === "1") $("demoBtn").click();
+if(_q.get("shot") === "add") openForm(null);
+if(_q.get("shot") === "models" && tokens.length) openModelPicker(tokens[0]);
 </script>
 </body>
 </html>

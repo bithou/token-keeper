@@ -16,6 +16,14 @@
 > **自己部署、自己保管。** 这不是一个让你把 API Key 粘到别人服务器上的网站。
 > 保险库用主密码在浏览器里加密，云端数据库只存密文；没有主密码，谁都解不开。
 
+## 界面预览
+
+<p align="center">
+  <img src="docs/screenshot-pc.png" alt="PC 端界面" width="68%">
+  <img src="docs/screenshot-mobile.png" alt="手机端界面" width="28%">
+</p>
+<p align="center"><sub>左：PC 端 · 右：手机端（均为演示数据）</sub></p>
+
 ## 功能
 
 | | |
