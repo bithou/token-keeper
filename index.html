@@ -178,15 +178,15 @@
   <div class="lockbox">
     <div class="logo">🗝️</div>
     <h2>Token Keeper · 额度管家</h2>
-    <p id="lockDesc"><b>给领了很多免费额度的人用</b>：把散落各处的 API Token 管起来，<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>
+    <p id="lockDesc">想要把散落各处的 API Token 管理起来，<br>哪些还能用、哪些已失效、哪些快过期，一眼看清。<br>
     <span style="color:var(--warn,#e8b34b)">⚠️ 登录密码是站长自己用的额度管家，请勿在此填资料。</span><br>
-    想了解先点「看演示」；想自己用，去 GitHub 免费部署一份属于你的。</p>
+    想了解点「看演示」；想自己用，去 GitHub 免费部署一份属于你的；所有数据储存在你自己的服务器，本站仅提供源代码。</p>
     <input type="password" id="masterPw" placeholder="登录密码" autocomplete="current-password">
     <input type="password" id="masterPw2" placeholder="再输一次确认（第一次创建时）" autocomplete="new-password" style="display:none;margin-top:0">
     <div class="err" id="lockErr"></div>
     <div class="col">
       <button class="primary" id="unlockBtn">解锁</button>
-      <button id="demoBtn">👀 先看演示（不用注册、不填真钥匙）</button>
+      <button id="demoBtn">👀 看演示（不用注册、不用填资料）</button>
       <a href="https://github.com/bithou/token-keeper" target="_blank" rel="noopener" style="text-decoration:none">
         <button type="button" style="width:100%">🚀 自己部署一份（GitHub 免费开源）</button></a>
       <button id="infoBtnLock">🔐 安全说明 · 五分钟上手</button>
@@ -1324,7 +1324,7 @@ async function refreshCloudMeta(){
   if(cloud.exists){
     $("unlockBtn").textContent = "登录管理后台";
     $("masterPw2").style.display = "none";
-    $("lockHint").textContent = "输入统一主密码解锁共享保险库（与同伴共用同一份数据）。主密码只在本机派生密钥，服务器上只有密文。";
+    $("lockHint").textContent = "";
   } else if(cloud.exists === false){
     $("unlockBtn").textContent = "创建共享保险库";
     $("masterPw2").style.display = "block";
