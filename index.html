@@ -117,6 +117,28 @@
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
   .form-grid .full{grid-column:1/-1}
   @media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+
+  /* 手机版：导航与工具栏居中排版 */
+  @media(max-width:640px){
+    body{padding:18px 14px 48px}
+    header.top{flex-direction:column;align-items:center;text-align:center;gap:12px}
+    .title-block{flex-direction:column;align-items:center;gap:8px;text-align:center}
+    .title-block h1{justify-content:center}
+    .actions{justify-content:center;width:100%}
+    .actions button{flex:1 1 auto;padding:10px 8px;font-size:13px}
+    .stats{grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+    .stat{text-align:center;padding:14px 8px}
+    .stat .num{font-size:24px}
+    .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+    .toolbar input[type=search]{grid-column:1/-1;min-width:0;text-align:center}
+    .toolbar select{width:100%;text-align:center;text-align-last:center;padding:11px 6px}
+    .toolbar label{grid-column:1/-1;justify-content:center;padding:4px 0}
+    .toolbar button{width:100%;padding:11px 6px}
+    #sort{grid-column:1/-1;font-weight:600}
+    .count-line{text-align:center}
+    footer{text-align:center}
+  }
+
   .sheet .foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
   .hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
   #modelModal{position:fixed;inset:0;background:rgba(4,6,16,.72);display:none;align-items:flex-start;
