@@ -19,8 +19,8 @@
 ## 界面预览
 
 <p align="center">
-  <img src="docs/screenshot-pc.png" alt="PC 端界面" width="68%">
-  <img src="docs/screenshot-mobile.png" alt="手机端界面" width="28%">
+  <img src="docs/screenshot-pc.jpg" alt="PC 端界面" width="68%">
+  <img src="docs/screenshot-mobile.jpg" alt="手机端界面" width="28%">
 </p>
 <p align="center"><sub>左：PC 端 · 右：手机端（均为演示数据）</sub></p>
 
