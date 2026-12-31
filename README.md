@@ -9,7 +9,7 @@
 [![Single File](https://img.shields.io/badge/Frontend-Single%20HTML-blue)](#快速开始)
 [![Encrypted](https://img.shields.io/badge/Vault-AES--256--GCM-green)](#安全模型)
 
-[快速开始](#快速开始) · [功能](#功能) · [部署](#部署到-cloudflare) · [安全模型](#安全模型) · [法律声明](#法律声明)
+[快速开始](#快速开始) · [功能](#功能) · [部署](#部署到-cloudflare) · [安全模型](#安全模型) · [法律声明](#法律声明) · [English](#english)
 
 </div>
 
@@ -73,3 +73,20 @@ python3 -m http.server 8765   # 打开 http://localhost:8765
 ## License
 
 [MIT](LICENSE) © Token Keeper contributors
+
+## English
+
+**Token Keeper** manages your free / paid API tokens in one place: which still work, which died, which expire soon.
+
+- One card per token with status (available / quota used up / key invalid / expired / rate limited), quota, reset cycle and expiry
+- Two-tier checks: list models (free) or live-probe with 1 token; pick any model from the key's model list to test
+- Shared encrypted vault synced via Cloudflare KV — one master password, any browser, ciphertext only on the server
+- Batch check, duplicate card, rich sorting/filtering, light/dark theme, zh/en UI toggle
+- Self-host on Cloudflare (free tier is enough) or just open the single `index.html` locally
+
+Deploy: connect this repo to Cloudflare Pages (no build command, output `/`), set the `ACCESS_TOKEN`
+secret, optionally bind a KV namespace as `VAULT_KV` for the shared vault, and attach your domain.
+Never host a public instance for strangers to paste keys into — share the code, let everyone deploy their own.
+
+Licensed under [MIT](LICENSE), provided "as is" without warranty. Ensure your API key usage complies
+with each provider's terms and local laws; this project provides no keys or quota.
