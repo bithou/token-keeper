@@ -23,6 +23,11 @@
   <img src="docs/screenshot-mobile.jpg" alt="手机端界面" width="28%">
 </p>
 <p align="center"><sub>左：PC 端 · 右：手机端（均为演示数据）</sub></p>
+<p align="center">
+  <img src="docs/screenshot-add.jpg" alt="添加 Token" width="48%">
+  <img src="docs/screenshot-models.jpg" alt="选择模型测试" width="48%">
+</p>
+<p align="center"><sub>左：添加 Token · 右：选择模型测试</sub></p>
 
 ## 功能
 
