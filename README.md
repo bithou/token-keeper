@@ -23,25 +23,21 @@
     <td align="center" width="65%" valign="top"><img src="docs/screenshot-pc.jpg" alt="PC 端界面" width="100%"><br><sub>PC 端</sub></td>
     <td align="center" width="35%" valign="top"><img src="docs/screenshot-mobile.jpg" alt="手机端界面" width="100%"><br><sub>手机端</sub></td>
   </tr>
-  <tr>
-    <td align="center" valign="top"><img src="docs/screenshot-add.jpg" alt="添加 Token" width="100%"><br><sub>添加 Token</sub></td>
-    <td align="center" valign="top"><img src="docs/screenshot-models.jpg" alt="选择模型测试" width="100%"><br><sub>选择模型测试</sub></td>
-  </tr>
 </table>
 <p align="center"><sub>均为演示数据</sub></p>
 
 ## 功能
 
-<table>
-  <tr><td width="170" nowrap>🃏 <b>一卡一 Token</b></td><td>服务商、接口、Key（遮蔽显示）、模型、免费/付费、额度、重置周期、到期日、标签、备注</td></tr>
-  <tr><td width="170" nowrap>🚦 <b>状态分得清</b></td><td>✅ 可用 · ❌ 额度用完 · ❌ Key 失效 · ❌ 已过期 · ⏳ 限流 · ⚠️ 模型下线 · ❓ 未检测；429 会看错误内容区分限流与没额度，不误判</td></tr>
-  <tr><td width="170" nowrap>🔍 <b>两档检测</b></td><td>「检测」查模型列表不花额度；「实测」真实调用 1 token 结果最准；OpenRouter 可查真实余额，其余标「未知」不装懂</td></tr>
-  <tr><td width="170" nowrap>🧩 <b>选模型测试</b></td><td>拉取 Key 的全部可用模型，点一个设为测试模型并立即实测</td></tr>
-  <tr><td width="170" nowrap>👥 <b>共享保险库</b></td><td>统一主密码加密同步到 Cloudflare KV，换任何浏览器输密码即同步；多人共用同一主密码共同管理，日常只需主密码</td></tr>
-  <tr><td width="170" nowrap>⚡ <b>批量测活</b></td><td>全部测活 / 只重测异常未测；添加副本一键复制卡片，添加同类账号快得多</td></tr>
-  <tr><td width="170" nowrap>🗂️ <b>排序筛选</b></td><td>可用优先、添加先后、字母、到期日、问题优先、最近更新、额度少优先；搜索覆盖名称/标签/备注/接口</td></tr>
-  <tr><td width="170" nowrap>🎨 <b>细节</b></td><td>浅色/深色模式、中英切换、到期高亮、演示数据、导入卡片清单（强制丢弃 Key 字段）、加密备份导入导出</td></tr>
-</table>
+| | |
+|---|---|
+| 🃏 **一卡一 Token** | 服务商、接口、Key（遮蔽显示）、模型、免费/付费、额度、重置周期、到期日、标签、备注 |
+| 🚦 **状态分得清** | ✅ 可用 · ❌ 额度用完 · ❌ Key 失效 · ❌ 已过期 · ⏳ 限流 · ⚠️ 模型下线 · ❓ 未检测；429 会看错误内容区分限流与没额度，不误判 |
+| 🔍 **两档检测** | 「检测」查模型列表不花额度；「实测」真实调用 1 token 结果最准；OpenRouter 可查真实余额，其余标「未知」不装懂 |
+| 🧩 **选模型测试** | 拉取 Key 的全部可用模型，点一个设为测试模型并立即实测 |
+| 👥 **共享保险库** | 统一主密码加密同步到 Cloudflare KV，换任何浏览器输密码即同步；多人共用同一主密码共同管理，日常只需主密码 |
+| ⚡ **批量测活** | 全部测活 / 只重测异常未测；添加副本一键复制卡片，添加同类账号快得多 |
+| 🗂️ **排序筛选** | 可用优先、添加先后、字母、到期日、问题优先、最近更新、额度少优先；搜索覆盖名称/标签/备注/接口 |
+| 🎨 **细节** | 浅色/深色模式、中英切换、到期高亮、演示数据、导入卡片清单（强制丢弃 Key 字段）、加密备份导入导出 |
 
 预置模板：AMD Token Factory · DeepSeek · 通义千问 · 智谱 GLM · 硅基流动 · OpenRouter · OpenAI · Anthropic · Gemini · 任意 OpenAI 兼容接口。
 
