@@ -14,7 +14,7 @@
 </div>
 
 > **自己部署、自己保管。** 这不是一个让你把 API Key 粘到别人服务器上的网站。
-> 保险库用主密码在浏览器里加密，云端数据库只存密文；没有主密码，谁都解不开。
+> 保险库用密码在浏览器里加密，云端数据库只存密文；没有密码，谁都解不开。
 
 ## 界面预览
 
@@ -49,7 +49,7 @@
 python3 -m http.server 8765   # 打开 http://localhost:8765
 ```
 
-先点「先看演示数据」逛一圈，正式用时设置主密码添加你的 Token。
+先点「先看演示数据」逛一圈，正式用时设置密码添加你的 Token。
 
 ## 部署到 Cloudflare
 
@@ -66,11 +66,11 @@ python3 -m http.server 8765   # 打开 http://localhost:8765
 
 ## 安全模型
 
-- **加密**：主密码经 PBKDF2（210,000 次）派生密钥，AES-256-GCM 加密保险库；认证值与加密密钥分离派生，服务端只存其 SHA-256
+- **加密**：密码经 PBKDF2（600,000 次）派生密钥，AES-256-GCM 加密保险库；认证值与加密密钥分离派生，服务端只存其 SHA-256
 - **云端只有密文**：KV 存加密 blob + salt + 版本号；Cloudflare 账号被看也解不开
 - **检测代理**：必须带令牌或已解锁保险库的认证值；只转发 HTTPS、白名单请求头，拦截内网/本机/云元数据地址，不跟随重定向，不存储不记录 Key
 - **待加入队列**：助手/脚本可经 `POST /api/pending` 添加不带 Key 的卡片，用户解锁时自动合并
-- **已知取舍**：访问令牌存在浏览器本地；统一主密码泄露 = 全部 Key 泄露，请设长密码并定期导出加密备份
+- **已知取舍**：访问令牌存在浏览器本地；密码泄露 = 全部 Key 泄露，请设长密码并定期导出加密备份
 
 ## 法律声明
 
@@ -78,7 +78,7 @@ python3 -m http.server 8765   # 打开 http://localhost:8765
 - 使用者须自行确保其 API Key 的获取与使用符合各服务商的服务条款及所在地区法律法规；本项目不提供、不贩卖任何 API Key 或额度，不鼓励绕过服务商的计费、限流与风控机制
 - 「检测 / 实测」会向服务商接口发送真实请求并可能消耗极小额度，批量操作前请确认；请勿将本工具用于对第三方服务的滥用、攻击或未授权访问
 - 本项目与文中提及的各服务商无任何隶属或背书关系，相关商标归其各自所有者所有
-- 请勿把真实 Key、主密码、访问令牌提交到任何公开仓库或发给他人；因自行泄露造成的后果与本项目无关
+- 请勿把真实 Key、密码、访问令牌提交到任何公开仓库或发给他人；因自行泄露造成的后果与本项目无关
 
 ## License
 
@@ -90,12 +90,12 @@ python3 -m http.server 8765   # 打开 http://localhost:8765
 
 - One card per token with status (available / quota used up / key invalid / expired / rate limited), quota, reset cycle and expiry
 - Two-tier checks: list models (free) or live-probe with 1 token; pick any model from the key's model list to test
-- Shared encrypted vault synced via Cloudflare KV — one master password, any browser, ciphertext only on the server
+- Shared encrypted vault synced via Cloudflare KV — one password, any browser, ciphertext only on the server
 - Batch check, duplicate card, rich sorting/filtering, light/dark theme, zh/en UI toggle
 - Self-host on Cloudflare (free tier is enough) or just open the single `index.html` locally
 
 Deploy: connect this repo to Cloudflare Pages (no build command, output `/`), set the `ACCESS_TOKEN`
-secret, optionally bind a KV namespace as `VAULT_KV` for the shared vault, and attach your domain.
+secret, optionally bind a KV namespace as `VAULT_KV` for the vault, and attach your domain.
 Never host a public instance for strangers to paste keys into — share the code, let everyone deploy their own.
 
 Licensed under [MIT](LICENSE), provided "as is" without warranty. Ensure your API key usage complies

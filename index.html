@@ -205,7 +205,7 @@
       <span class="logo-badge">TK</span>
       <div>
         <h1>Token Keeper<span class="sub">额度管家</span></h1>
-        <div class="tagline">保险库 · 主密码加密同步 · 服务器只有密文</div>
+        <div class="tagline">保险库 · 密码加密同步 · 服务器只有密文</div>
       </div>
     </div>
     <div class="actions">
@@ -218,13 +218,13 @@
       <button id="importCardsBtn" title="导入一份不含 Key 的卡片清单 JSON，合并进当前保险库">导入卡片清单</button>
       <button id="proxyTokenBtn" title="部署到 Cloudflare 后，检测请求经你自己的域名转发，需要填部署时设置的 ACCESS_TOKEN">检测代理令牌</button>
       <button class="primary" id="addBtn">＋ 添加 Token</button>
-      <button id="changePwBtn">修改主密码</button>
+      <button id="changePwBtn">修改密码</button>
       <button id="clearCacheBtn">清除本机缓存</button>
       <button id="lockBtn">锁定</button>
     </div>
   </header>
 
-  <div class="banner" id="demoBanner">⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置主密码后添加。</div>
+  <div class="banner" id="demoBanner">⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置密码后添加。</div>
 
   <div class="banner" id="expiryBanner"></div>
   <section class="stats" id="stats"></section>
@@ -278,14 +278,14 @@
     <h3>🔐 安全说明（大白话版）</h3>
     <div class="hint" style="font-size:13.5px;line-height:1.9;color:var(--text)">
       <p><b>钥匙到底存哪？</b><br>
-      你的 API Key 先在<b>你自己的浏览器里</b>用主密码加密（AES-256），加密后的密文才同步到云端数据库。
-      服务器上只有密文，没有主密码谁都解不开——包括站长和云服务商。换浏览器时输主密码，密文下载回本地解密。</p>
+      你的 API Key 先在<b>你自己的浏览器里</b>用密码加密（AES-256），加密后的密文才同步到云端数据库。
+      服务器上只有密文，没有密码谁都解不开——包括站长和云服务商。换浏览器时输密码，密文下载回本地解密。</p>
       <p><b>检测时钥匙经过哪？</b><br>
       点「检测/实测」时，Key 从你的浏览器经<b>你自己部署的域名</b>转发给服务商（如 DeepSeek、AMD），
       代理不存储、不记录 Key。本地打开时则由浏览器直连服务商。</p>
-      <p><b>主密码忘了怎么办？</b><br>
-      找不回来——这是加密的代价。所以请：① 主密码设长一点并记牢；② 定期点「导出加密备份」存一份；
-      ③ 不要把主密码和 Key 发给任何人。</p>
+      <p><b>密码忘了怎么办？</b><br>
+      找不回来——这是加密的代价。所以请：① 密码设长一点并记牢；② 定期点「导出加密备份」存一份；
+      ③ 不要把密码和 Key 发给任何人。</p>
       <p><b>不信我说的？自己验证：</b><br>
       ① 代码全在 GitHub 公开，部署用的就是这份代码，没有隐藏后门文件；<br>
       ② 演示模式零网络请求，可开浏览器开发者工具 Network 面板亲眼确认；<br>
@@ -298,7 +298,7 @@
     <div class="hint" style="font-size:13.5px;line-height:1.9;color:var(--text)">
       <p>1️⃣ <b>先看演示</b>：点首页「先看演示」，假数据随便点，搞懂状态和检测怎么回事。<br>
       2️⃣ <b>自己部署</b>：去 GitHub 仓库按 README 部署到 Cloudflare（免费），绑自己的域名，设一个访问令牌。<br>
-      3️⃣ <b>建保险库</b>：打开你的站点，设主密码创建保险库（第一次填一次访问令牌防抢先）。<br>
+      3️⃣ <b>建保险库</b>：打开你的站点，设密码创建保险库（第一次填一次访问令牌防抢先）。<br>
       4️⃣ <b>加卡片</b>：把领过的免费额度一个个加进来，填到期日和剩余额度；同类账号用「添加副本」。<br>
       5️⃣ <b>定期测活</b>：点「全部测活」，失效/用完/快到期的会标红；导出加密备份存好。</p>
     </div>
@@ -338,7 +338,7 @@
         <div><label>服务商模板</label><select id="f_template"></select></div>
         <div class="full"><label>Base URL</label><input id="f_baseUrl" placeholder="https://api.example.com/v1"></div>
         <div class="full"><label>API Key</label><input id="f_apiKey" placeholder="sk-…" autocomplete="off">
-          <div class="hint">在浏览器里加密后同步密文到云端，服务器解不开；主密码忘了无法找回，请定期导出加密备份。</div></div>
+          <div class="hint">在浏览器里加密后同步密文到云端，服务器解不开；密码忘了无法找回，请定期导出加密备份。</div></div>
         <div><label>测试模型</label><input id="f_model" placeholder="如：deepseek-chat"></div>
         <div><label>认证方式</label>
           <select id="f_auth">
@@ -660,7 +660,7 @@ async function mergePending(){
       const card = sanitizeCard(raw);
       if(card && !tokens.some(t => t.name === card.name)){
         tokens.push({...card, id:uid(), createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(),
-                     lastChecked:null, lastNote:"由同伴/助手加入待合并队列"});
+                     lastChecked:null, lastNote:"由助手加入待合并队列"});
         added++;
       }
     }
@@ -698,9 +698,9 @@ async function createVault(password){
 /* ============ 中英切换 ============ */
 let LANG = storeGet("tokenkeeper.lang") === "en" ? "en" : "zh";
 const I18N = {
-  "额度管家":"Quota Keeper","保险库 · 主密码加密同步 · 服务器只有密文":"Shared vault · master-password encrypted sync · server holds ciphertext only",
+  "额度管家":"Quota Keeper","保险库 · 密码加密同步 · 服务器只有密文":"Vault · password encrypted sync · server holds ciphertext only",
   "浅色模式":"Light","深色模式":"Dark","导出加密备份":"Export backup","导入备份":"Import backup",
-  "导入卡片清单":"Import card list","清除本机缓存":"Clear local cache","修改主密码":"Change master password","成员管理":"Members","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
+  "导入卡片清单":"Import card list","清除本机缓存":"Clear local cache","修改密码":"Change password","检测代理令牌":"Proxy token","＋ 添加 Token":"＋ Add Token","锁定":"Lock","退出演示":"Exit demo",
   "搜索名称、标签、备注、Base URL…":"Search name, tags, notes, Base URL…",
   "全部厂商":"All providers","全部状态":"All statuses","✅ 可用":"✅ Available",
   "❌ 有问题（失效/用完/过期）":"❌ Problems","⏰ 7 天内到期":"⏰ Expiring in 7 days","❓ 未检测":"❓ Untested",
@@ -710,11 +710,11 @@ const I18N = {
   "🔄 最近更新优先":"🔄 Recently updated","📉 剩余额度少优先":"📉 Lowest quota first",
   "Token 总数":"Total tokens","❌ 已失效 / 用完 / 过期":"❌ Dead / used up / expired",
   "把散落在各处的免费 / 付费 API Token 管起来：哪些能用、哪些失效、哪些过期，一眼看清。":"Manage your free / paid API tokens in one place: what still works, what died, what expires soon.",
-  "保险库：加密后同步到云端，换浏览器输密码就能用；服务器上只有密文。":"Shared vault: encrypted with one master password and synced to the cloud; the server only holds ciphertext.",
+  "保险库：加密后同步到云端，换浏览器输密码就能用；服务器上只有密文。":"Vault: encrypted with one password and synced to the cloud; the server only holds ciphertext.",
   "密码":"Password","再输一次确认（第一次创建时）":"Confirm again (first time)","解锁":"Unlock",
-  "登录":"Login","创建保险库":"Create shared vault","设置主密码并创建保险库":"Set master password & create vault",
+  "登录":"Login","创建保险库":"Create vault","设置密码并创建保险库":"Set password & create vault",
   "先看演示数据（不存任何东西）":"View demo data (nothing saved)","导入加密备份":"Import encrypted backup",
-  "⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置主密码后添加。":"⚠️ Demo mode: all data and keys are fake and vanish on refresh. Exit demo and set a master password to save real keys.",
+  "⚠️ 演示模式：下面全是假数据、假 Key，刷新即消失。想存真 Key，请退出演示、设置密码后添加。":"⚠️ Demo mode: all data and keys are fake and vanish on refresh. Exit demo and set a password to save real keys.",
   "⟳ 检测":"⟳ Check","⚡ 实测（耗 1 token）":"⚡ Probe (1 token)","🧩 选模型测试":"🧩 Pick model","编辑":"Edit","⧉ 添加副本":"⧉ Duplicate","删除":"Delete",
   "显示":"Show","隐藏":"Hide","复制":"Copy","已复制":"Copied","（未填 Key）":"(no key)",
   "✅ 可用":"✅ Available","❌ 额度用完":"❌ Quota used up","❌ Key 失效":"❌ Key invalid","❌ 已过期":"❌ Expired",
@@ -739,18 +739,18 @@ const I18N = {
   "开源：":"Open source: ","解锁":"Unlock","知道了":"Got it",
   "🔐 安全说明（大白话版）":"🔐 Security, in plain words","⏱️ 五分钟上手":"⏱️ 5-minute guide",
   "钥匙到底存哪？":"Where are keys stored?","检测时钥匙经过哪？":"Where do keys go during checks?",
-  "主密码忘了怎么办？":"Forgot the master password?","不信我说的？自己验证：":"Don't take my word for it — verify:",
+  "密码忘了怎么办？":"Forgot the password?","不信我说的？自己验证：":"Don't take my word for it — verify:",
   "为什么不要在别人的站填真钥匙？":"Why not paste real keys on someone else's site?",
   "你的 API Key 先在":"Your API Key is first encrypted in ",
   "你自己的浏览器里":"your own browser",
-  "用主密码加密（AES-256），加密后的密文才同步到云端数据库。":"with the master password (AES-256); only ciphertext syncs to the cloud database.",
-  "服务器上只有密文，没有主密码谁都解不开——包括站长和云服务商。换浏览器时输主密码，密文下载回本地解密。":"The server holds ciphertext only — nobody can decrypt without the master password, including the site owner and cloud provider.",
+  "用密码加密（AES-256），加密后的密文才同步到云端数据库。":"with the password (AES-256); only ciphertext syncs to the cloud database.",
+  "服务器上只有密文，没有密码谁都解不开——包括站长和云服务商。换浏览器时输密码，密文下载回本地解密。":"The server holds ciphertext only — nobody can decrypt without the password, including the site owner and cloud provider.",
   "点「检测/实测」时，Key 从你的浏览器经":"When you check/probe, the Key goes from your browser via ",
   "你自己部署的域名":"your own deployed domain",
   "转发给服务商（如 DeepSeek、AMD），":"to the provider (e.g. DeepSeek, AMD); ",
   "代理不存储、不记录 Key。本地打开时则由浏览器直连服务商。":"the proxy never stores or logs Keys. Locally, the browser connects directly.",
-  "找不回来——这是加密的代价。所以请：① 主密码设长一点并记牢；② 定期点「导出加密备份」存一份；":"It cannot be recovered — that is the price of encryption. Use a long password, export encrypted backups regularly,",
-  "③ 不要把主密码和 Key 发给任何人。":"and never share your password or Keys.",
+  "找不回来——这是加密的代价。所以请：① 密码设长一点并记牢；② 定期点「导出加密备份」存一份；":"It cannot be recovered — that is the price of encryption. Use a long password, export encrypted backups regularly,",
+  "③ 不要把密码和 Key 发给任何人。":"and never share your password or Keys.",
   "① 代码全在 GitHub 公开，部署用的就是这份代码，没有隐藏后门文件；":"① All code is public on GitHub — the deployed site runs exactly this code;",
   "② 演示模式零网络请求，可开浏览器开发者工具 Network 面板亲眼确认；":"② Demo mode makes zero network requests — verify in DevTools Network panel;",
   "③ 本站无统计、无广告、无第三方脚本，页面源码可直接查看；":"③ No analytics, ads, or third-party scripts; view source anytime;",
@@ -761,7 +761,7 @@ const I18N = {
   "自己部署":"Deploy your own",
   "去 GitHub 仓库按 README 部署到 Cloudflare（免费），绑自己的域名，设一个访问令牌。":"Follow the README to deploy on Cloudflare (free), bind your domain, set an access token.",
   "建保险库":"Create vault",
-  "打开你的站点，设主密码创建保险库（第一次填一次访问令牌防抢先）。":"Open your site and create the shared vault with one master password.",
+  "打开你的站点，设密码创建保险库（第一次填一次访问令牌防抢先）。":"Open your site and create the vault with one password.",
   "加卡片":"Add cards",
   "把领过的免费额度一个个加进来，填到期日和剩余额度；同类账号用「添加副本」。":"Add your free quotas with expiry and remaining amounts; duplicate similar cards.",
   "定期测活":"Check regularly",
@@ -987,7 +987,7 @@ async function proxiedFetch(url, options){
           err.userNote = "未填检测代理令牌，无法检测（点右上角「检测代理令牌」可补填）";
           err.keepStatus = true; err.abortBatch = true; throw err;
         }
-        const entered = prompt("检测需要授权：正常情况下用主密码解锁保险库即可检测。\n若还没建保险库，可填访问令牌：", "");
+        const entered = prompt("检测需要授权：正常情况下用密码解锁保险库即可检测。\n若还没建保险库，可填访问令牌：", "");
         if(entered){ sessionAccessToken = entered.trim(); continue; }
         proxyTokenDeclined = true;
         const err = new Error("未填检测代理令牌");
@@ -1254,9 +1254,9 @@ $("proxyTokenBtn").addEventListener("click", () => {
 });
 $("changePwBtn").addEventListener("click", async () => {
   if(mode !== "vault"){ alert("演示模式不能改密码。"); return; }
-  const np = prompt("输入新主密码（至少 12 位）。改完后同伴也要用新密码登录，请线下通知他：", "") || "";
-  if(np.length < 12){ if(np) alert("新主密码至少 12 位。"); return; }
-  const np2 = prompt("再输一次新主密码确认：", "") || "";
+  const np = prompt("输入新密码（至少 12 位）。", "") || "";
+  if(np.length < 12){ if(np) alert("新密码至少 12 位。"); return; }
+  const np2 = prompt("再输一次新密码确认：", "") || "";
   if(np2 !== np){ alert("两次输入不一致，未修改。"); return; }
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const up = await deriveKeys(np, salt, PBKDF2_ITER);
@@ -1270,13 +1270,13 @@ $("changePwBtn").addEventListener("click", async () => {
       m.role === "owner" ? {name:m.name, role:"owner", ...w} : m);
     cloud.members = cloud.membersFull; cloud.membersDirty = true;
     await saveVault();
-    alert("主密码已修改并同步到云端。请用新密码登录。");
+    alert("密码已修改并同步到云端。请用新密码登录。");
     return;
   }
   saltB64 = b64enc(salt); cryptoKey = up.key; vaultKeyRaw = up.rawKey; currentIter = PBKDF2_ITER;
   if(cloud.enabled){ cloud.salt = saltB64; cloud.pendingAuthHex = up.authHex; cloud.pendingSalt = saltB64; }
   await saveVault();
-  alert(cloud.enabled ? "主密码已修改并同步到云端。记得把新密码线下告诉同伴，旧密码已失效。" : "本机保险库主密码已修改。");
+  alert(cloud.enabled ? "密码已修改并同步到云端。旧密码已失效。" : "本机保险库密码已修改。");
 });
 $("search").addEventListener("input", render);
 $("providerFilter").addEventListener("change", render);
@@ -1311,7 +1311,7 @@ $("retestBtn").addEventListener("click", () => batchCheck(tokens.filter(needsRet
 
 /* ============ 导入 / 导出 ============ */
 $("exportBtn").addEventListener("click", () => {
-  if(mode !== "vault"){ alert("演示模式没有可导出的备份。先设置主密码并添加真 Token。"); return; }
+  if(mode !== "vault"){ alert("演示模式没有可导出的备份。先设置密码并添加真 Token。"); return; }
   const blob = storeGet(VAULT_KEY);
   if(!blob){ alert("找不到保险库数据，无法导出。"); return; }
   const a = document.createElement("a");
@@ -1331,11 +1331,11 @@ $("fileInput").addEventListener("change", async e => {
     const text = await file.text();
     const blob = JSON.parse(text);
     if(!blob.salt || !blob.iv || !blob.data) throw new Error("格式不对");
-    // 先验证主密码能解开这份备份，再覆盖现有保险库，避免坏文件把好数据冲掉
-    const pw = prompt("输入这份备份的主密码，先验证能解开再导入：", "");
+    // 先验证密码能解开这份备份，再覆盖现有保险库，避免坏文件把好数据冲掉
+    const pw = prompt("输入这份备份的密码，先验证能解开再导入：", "");
     if(!pw) return;
     try{ await decryptBlob(pw, blob); }
-    catch(e){ alert("主密码不对或备份已损坏，未做任何更改。"); return; }
+    catch(e){ alert("密码不对或备份已损坏，未做任何更改。"); return; }
     if(storeGet(VAULT_KEY) && !(await confirmDialog("导入会覆盖当前浏览器里的保险库，确定？", "覆盖导入"))) return;
     storeSet(VAULT_KEY, text);
     await unlockVault(pw);
@@ -1343,7 +1343,7 @@ $("fileInput").addEventListener("change", async e => {
     cloud.enabled = false; cloud.authHex = "";
     showApp();
     alert("备份已导入并解锁。" + (wasCloud
-      ? "\n注意：已断开云端同步（备份与保险库不是同一份），本次修改只存在本机，不会同步到云端。重新锁定后用主密码解锁即可恢复同步。"
+      ? "\n注意：已断开云端同步（备份与保险库不是同一份），本次修改只存在本机，不会同步到云端。重新锁定后用密码解锁即可恢复同步。"
       : ""));
   }catch(err){ alert("导入失败：这不是有效的 Token Keeper 加密备份文件。"); }
 });
@@ -1394,7 +1394,7 @@ $("fileInputCards").addEventListener("change", async e => {
     await saveVault();
     render();
     alert(`导入完成：新增 ${added} 张卡片，跳过 ${skipped} 张（重名或格式不对）。\n卡片不带 Key，点「编辑」逐张粘贴你的 Key。` +
-      (mode === "demo" ? "\n注意：演示模式下导入的内容刷新即消失，正式使用请先设置主密码。" : ""));
+      (mode === "demo" ? "\n注意：演示模式下导入的内容刷新即消失，正式使用请先设置密码。" : ""));
   }catch(err){ alert("导入失败：这不是有效的卡片清单 JSON。"); }
 });
 
@@ -1420,7 +1420,7 @@ async function refreshCloudMeta(){
   } else if(cloud.exists === false){
     $("unlockBtn").textContent = "创建保险库";
     $("masterPw2").style.display = "block";
-    $("lockHint").textContent = "第一次使用：设一个主密码（至少 12 位、越长越好）创建保险库。之后换任何浏览器输这个密码就能同步。主密码忘了无法找回。";
+    $("lockHint").textContent = "第一次使用：设一个密码（至少 12 位、越长越好）创建保险库。之后换任何浏览器输这个密码就能同步。密码忘了无法找回。";
   }
 }
 function showLock(){
@@ -1428,11 +1428,11 @@ function showLock(){
   $("app").style.display = "none";
   $("lockScreen").style.display = "flex";
   const hasVault = !!storeGet(VAULT_KEY);
-  $("unlockBtn").textContent = hasVault ? "解锁" : "设置主密码并创建保险库";
+  $("unlockBtn").textContent = hasVault ? "解锁" : "设置密码并创建保险库";
   $("masterPw2").style.display = hasVault ? "none" : "block";
   $("lockHint").textContent = (hasVault
-    ? "主密码只用来解密本地数据，不会发到任何地方。忘了主密码 = 数据找不回，只能导入之前的加密备份。"
-    : "第一次使用：设一个主密码（至少 12 位），你的 Key 会用它加密后存在这个浏览器里。主密码忘了无法找回，请记牢并定期导出备份。")
+    ? "密码只用来解密本地数据，不会发到任何地方。忘了密码 = 数据找不回，只能导入之前的加密备份。"
+    : "第一次使用：设一个密码（至少 12 位），你的 Key 会用它加密后存在这个浏览器里。密码忘了无法找回，请记牢并定期导出备份。")
     + (storageOK ? "" : " ⚠️ 当前环境不允许本地存储，数据刷新即丢，请下载到自己电脑打开或部署到 Cloudflare 后使用。");
   $("masterPw").value = ""; $("masterPw2").value = ""; $("lockErr").textContent = "";
   $("masterPw").focus();
@@ -1444,7 +1444,7 @@ $("unlockBtn").addEventListener("click", async () => {
     $("lockErr").textContent = "当前环境不支持加密（需要 https 或 localhost 打开），只能看演示数据。";
     return;
   }
-  if(!pw){ $("lockErr").textContent = "请输入主密码。"; return; }
+  if(!pw){ $("lockErr").textContent = "请输入密码。"; return; }
   try{
     await refreshCloudMeta();
     if(cloud.exists){
@@ -1471,13 +1471,13 @@ $("unlockBtn").addEventListener("click", async () => {
       const added = await mergePending();
       await saveVault();
       showApp();
-      if(added) alert(`已合并同伴/助手加入的 ${added} 张新卡片（不带 Key，点编辑补上）。`);
+      if(added) alert(`已合并新加入的 ${added} 张新卡片（不带 Key，点编辑补上）。`);
       return;
     }
     if(cloud.exists === false){
-      // 创建云端保险库（主密码）
-      if(pw.length < 12){ $("lockErr").textContent = "主密码至少 12 位，越长越安全。"; return; }
-      if($("masterPw2").value !== pw){ $("lockErr").textContent = "两次输入的主密码不一致。"; return; }
+      // 创建云端保险库（密码）
+      if(pw.length < 12){ $("lockErr").textContent = "密码至少 12 位，越长越安全。"; return; }
+      if($("masterPw2").value !== pw){ $("lockErr").textContent = "两次输入的密码不一致。"; return; }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       saltB64 = b64enc(salt);
       const {key, authHex} = await deriveKeys(pw, salt);
@@ -1490,18 +1490,18 @@ $("unlockBtn").addEventListener("click", async () => {
           const old = await decryptBlob(pw, JSON.parse(localBlob));
           tokens = old.tokens; deletedIds = old.deleted;
         }catch(e){
-          if(!(await confirmDialog("本机旧保险库的密码与主密码不同，旧卡片带不进保险库，创建后本机旧数据会被覆盖。建议先取消、导出加密备份再创建。仍要从空库创建吗？", "仍要创建")))
+          if(!(await confirmDialog("本机旧保险库的密码与密码不同，旧卡片带不进保险库，创建后本机旧数据会被覆盖。建议先取消、导出加密备份再创建。仍要从空库创建吗？", "仍要创建")))
             return;
         }
       }
       mode = "vault";
       const blob = await encryptPayload();
       const initToken = accessTokenOrPrompt();
-      if(!initToken){ $("lockErr").textContent = "第一次建库需要填访问令牌（防陌生人抢先建库），建好后日常只用主密码。"; return; }
+      if(!initToken){ $("lockErr").textContent = "第一次建库需要填访问令牌（防陌生人抢先建库），建好后日常只用密码。"; return; }
       const r = await cloudFetch("/api/vault/init", {method:"POST",
         headers:{"X-Access-Token":initToken},
         body:JSON.stringify({salt:saltB64, authHash:await sha256Hex(authHex), blob, iterations:PBKDF2_ITER})});
-      if(r.status === 409){ $("lockErr").textContent = "保险库已创建，请用主密码直接登录。"; await refreshCloudMeta(); return; }
+      if(r.status === 409){ $("lockErr").textContent = "保险库已创建，请用密码直接登录。"; await refreshCloudMeta(); return; }
       if(r.status !== 200) throw new Error("cloud-" + r.status);
       cloud.version = r.data.version; cloud.enabled = true;
       storeSet(VAULT_KEY, JSON.stringify(blob));
@@ -1515,8 +1515,8 @@ $("unlockBtn").addEventListener("click", async () => {
     // 云端不可达（本地文件等）：走本地保险库
     const hasVault = !!storeGet(VAULT_KEY);
     if(!hasVault){
-      if(pw.length < 12){ $("lockErr").textContent = "主密码至少 12 位，越长越安全。"; return; }
-      if($("masterPw2").value !== pw){ $("lockErr").textContent = "两次输入的主密码不一致。"; return; }
+      if(pw.length < 12){ $("lockErr").textContent = "密码至少 12 位，越长越安全。"; return; }
+      if($("masterPw2").value !== pw){ $("lockErr").textContent = "两次输入的密码不一致。"; return; }
       await createVault(pw);
     } else {
       await unlockVault(pw);
@@ -1534,7 +1534,7 @@ $("lockBtn").addEventListener("click", showLock);
 
 storeRemove("tokenkeeper.accessToken"); // 旧版存的令牌清掉，不再落盘
 $("clearCacheBtn").addEventListener("click", async () => {
-  if(!(await confirmDialog("清除这个浏览器里保存的保险库缓存、令牌和偏好？云端数据不受影响，重新输主密码即可同步回来。本地未同步的改动会丢。", "清除"))) return;
+  if(!(await confirmDialog("清除这个浏览器里保存的保险库缓存、令牌和偏好？云端数据不受影响，重新输密码即可同步回来。本地未同步的改动会丢。", "清除"))) return;
   for(const k of Object.keys(localStorage)) if(k.startsWith("tokenkeeper.")) storeRemove(k);
   location.reload();
 });
